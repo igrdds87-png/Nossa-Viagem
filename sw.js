@@ -1,4 +1,4 @@
-const V = 'nv-12';
+const V = 'nv-13';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/app.js', 'manifest.webmanifest',
   'assets/abertura.webp', 'assets/topo.webp', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
