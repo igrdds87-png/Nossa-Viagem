@@ -2,6 +2,10 @@
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
   sv: 5,
+  pessoas: {
+    'Igor': { ida: { c: 'UEJUUU', e: '9572295427784' }, volta: { c: 'UVFZZX', e: '' } },
+    'Júlia': { ida: { c: 'EVSDDF', e: '9572295430864' }, volta: { c: 'EYJQZW', e: '1272310240456' } }
+  },
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
   legs: [

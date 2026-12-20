@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '18';
+const VERSION = '19';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -22,6 +22,13 @@ const PACKCATS = ['Documentos', 'Eletrônicos', 'Roupas', 'Higiene', 'Saúde', '
 
 /* ---------- utilitários ---------- */
 const $ = s => document.querySelector(s);
+/* localizadores por pessoa: o texto base é do Igor; no celular da Júlia vira o dela (só na tela) */
+function per(s) {
+  s = String(s ?? ''); const P = (window.SEED.pessoas || {}), me = P[S && S.me], ig = P['Igor'];
+  if (!me || !ig || S.me === 'Igor') return s;
+  [['ida', 'c'], ['ida', 'e'], ['volta', 'c'], ['volta', 'e']].forEach(([k, f]) => { if (ig[k][f] && me[k][f]) s = s.split(ig[k][f]).join(me[k][f]); });
+  return s;
+}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const now = () => Date.now();
@@ -377,7 +384,7 @@ function stepperHtml() {
   return `<h2 class="sec">Passo a passo da ida <small>${done}/${st.length}</small></h2>
   <div class="card stp">${st.map((x, i) => `<div class="sp ${x.done ? 'ok' : i === cur ? 'now' : ''}">
     <button class="sp-d" data-act="step" data-id="${x.id}" aria-label="${x.done ? 'Desfazer' : 'Marcar'}">${x.done ? '✓' : i + 1}</button>
-    <div class="sp-b"><b>${esc(x.titulo)}</b><small>${esc(x.sub)}</small>${i === cur ? `<button class="btn primary sm" data-act="step" data-id="${x.id}">✓ ${esc(x.btn)}</button>` : ''}</div></div>`).join('')}
+    <div class="sp-b"><b>${esc(x.titulo)}</b><small>${esc(per(x.sub))}</small>${i === cur ? `<button class="btn primary sm" data-act="step" data-id="${x.id}">✓ ${esc(x.btn)}</button>` : ''}</div></div>`).join('')}
   ${arrived() ? '<button class="btn ghost" data-act="steps-hide" style="margin-top:8px">Ver o roteiro de hoje</button>' : ''}</div>`;
 }
 function dayListHtml() {
@@ -396,10 +403,10 @@ function viewDados() {
   const card = l => `<article class="card dd">
     <div class="dd-h"><span class="dd-i">${ICON[l.tipo] || '📍'}</span><div><b>${esc(l.titulo)}</b><small>${l.data ? fmtD(l.data) : 'data a definir'}${l.hora ? ' · ' + esc(l.hora) : ''}${l.cia ? ' · ' + esc(l.cia) : ''}</small></div>
       <button class="btn sm" data-act="leg-edit" data-id="${l.id}">Editar</button></div>
-    ${l.codigo ? `<div class="dd-c"><span class="lbl">Localizador</span>${cp(l.codigo)}</div>` : ''}
-    ${l.eticket ? `<div class="dd-c"><span class="lbl">E-ticket</span>${cp(l.eticket)}</div>` : ''}
+    ${l.codigo ? `<div class="dd-c"><span class="lbl">Localizador</span>${cp(per(l.codigo))}</div>` : ''}
+    ${(l.id === 'L5' && S.me === 'Júlia' ? window.SEED.pessoas['Júlia'].volta.e : per(l.eticket)) ? `<div class="dd-c"><span class="lbl">E-ticket</span>${cp(l.id === 'L5' && S.me === 'Júlia' ? window.SEED.pessoas['Júlia'].volta.e : per(l.eticket))}</div>` : ''}
     ${(l.trechos || []).length ? `<div class="tr">${l.trechos.map(t => t.troca ? `<div class="tr-x">⇄ ${esc(t.troca)}</div>` : `<div class="tr-v"><div class="tr-r"><b>${esc(t.h1)}</b><span>${esc(t.de)}</span></div><div class="tr-m">${esc(t.voo)} · ${esc(t.dur)}</div><div class="tr-r"><b>${esc(t.h2)}</b><span>${esc(t.para)}</span></div></div>`).join('')}</div>` : ''}
-    ${l.obs && !(l.trechos || []).length ? `<p class="muted dd-o">${esc(l.obs)}</p>` : ''}
+    ${l.obs && !(l.trechos || []).length ? `<p class="muted dd-o">${esc(per(l.obs))}</p>` : ''}
     ${l.local ? `<div class="it-a"><a class="btn" href="${placeUrl(l)}" target="_blank" rel="noopener">📍 Maps</a><a class="btn" href="${uberUrl(l.local)}" target="_blank" rel="noopener">🚗 Uber</a></div>` : ''}
   </article>`;
   return `<h2 class="sec" style="margin-top:6px">Dados da viagem</h2>
@@ -408,7 +415,7 @@ function viewDados() {
   <button class="btn ghost" data-act="leg-new">+ Adicionar etapa</button>
   <h2 class="sec">No aeroporto</h2>
   <div class="card"><div class="spot"><div class="em">🪪</div><div><b>Documento oficial com foto</b><small>De cada um, para embarcar.</small></div></div>
-  <div class="spot"><div class="em">🎫</div><div><b>Localizador e e-ticket</b><small>Ida: UEJUUU (LATAM). Volta: UVFZZX (GOL). Copie nos cartões acima.</small></div></div>
+  <div class="spot"><div class="em">🎫</div><div><b>Localizador e e-ticket</b><small>Ida: ${per('UEJUUU')} (LATAM). Volta: ${per('UVFZZX')} (GOL). Copie nos cartões acima.</small></div></div>
   <div class="spot"><div class="em">🧳</div><div><b>Bagagem</b><small>Na volta (GOL, tarifa Light) a bagagem despachada não está incluída.</small></div></div></div>
   <h2 class="sec">Lembretes da viagem</h2>
   <div class="card">${(window.SEED.notas || []).map(n => `<div class="spot"><div class="em">📌</div><div><small style="margin:0;color:var(--ink);font-weight:600">${esc(n)}</small></div></div>`).join('')}</div>`;
@@ -418,8 +425,8 @@ function legHtml(l) {
     <b>${esc(l.titulo)}</b>
     ${(l.de || l.para) ? `<small>${esc(l.de)}${l.de && l.para ? ' → ' : ''}${esc(l.para)}</small>` : ''}
     <div class="meta">${l.data ? fmtD(l.data) : '<i>data a definir</i>'}${l.hora ? ' · ' + esc(l.hora) : ''}${l.cia ? ' · ' + esc(l.cia) : ''}</div>
-    ${l.codigo ? `<button class="copy" data-act="copy" data-v="${esc(l.codigo)}">${esc(l.codigo)} ⧉</button>` : ''}
-    ${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></article>`;
+    ${l.codigo ? `<button class="copy" data-act="copy" data-v="${esc(per(l.codigo))}">${esc(per(l.codigo))} ⧉</button>` : ''}
+    ${l.obs ? `<p>${esc(per(l.obs))}</p>` : ''}</div></article>`;
 }
 function legForm(l) {
   const nova = !l;
@@ -563,7 +570,7 @@ function itHtml(i, idx, n) {
   return `<article class="it ${i.done ? 'done' : ''}"><button class="ck" data-act="it-toggle" data-id="${i.id}">${i.done ? '✓' : ''}</button><div class="it-b">
     <div class="it-t">${esc(i.titulo)}</div>
     <div class="it-m">${i.hora ? `<span class="badge a">🕒 ${esc(i.hora)}</span>` : ''}${c ? `<span class="badge">${c.emoji} ${esc(c.nome)}</span>` : ''}${i.custo ? `<span class="badge">previsto ${money(i.custo)}</span>` : ''}</div>
-    ${i.local ? `<p>📍 ${esc(i.local)}${i.lat ? ' ✓' : ''}</p>` : ''}${i.obs ? `<p>${esc(i.obs)}</p>` : ''}
+    ${i.local ? `<p>📍 ${esc(i.local)}${i.lat ? ' ✓' : ''}</p>` : ''}${i.obs ? `<p>${esc(per(i.obs))}</p>` : ''}
     <div class="it-a">
       ${(i.local || i.mapsLink) ? `<a class="btn" href="${placeUrl(i)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(i.local || 'destino', i.lat, i.lng)}" target="_blank" rel="noopener">Uber</a>` : ''}
       <button class="btn" data-act="it-exp" data-id="${i.id}">💸 Gasto</button>
@@ -620,10 +627,10 @@ function viewBag() {
   if (ui.bag === 'res') {
     const r = live(S.res);
     return seg + (r.map(x => `<article class="card res"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(x.titulo)}</h3><button class="btn sm" data-act="res-edit" data-id="${x.id}">Editar</button></div>
-      ${x.codigo ? `<div class="code">${esc(x.codigo)}</div><button class="copy" data-act="copy" data-v="${esc(x.codigo)}">Copiar código ⧉</button>` : ''}
+      ${x.codigo ? `<div class="code">${esc(per(x.codigo))}</div><button class="copy" data-act="copy" data-v="${esc(per(x.codigo))}">Copiar código ⧉</button>` : ''}
       ${(x.data || x.hora) ? `<div style="margin-top:8px;color:var(--amber)">${x.data ? fmtD(x.data) : ''}${x.hora ? ' · ' + esc(x.hora) : ''}</div>` : ''}
       ${x.end ? `<p class="muted" style="margin:6px 0 0">📍 ${esc(x.end)}</p><div class="it-a"><a class="btn" href="${mapsUrl(x.end)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(x.end)}" target="_blank" rel="noopener">Uber</a></div>` : ''}
-      ${x.obs ? `<p class="muted" style="margin:8px 0 0">${esc(x.obs)}</p>` : ''}</article>`).join('') || empty('Guarde aqui códigos de reserva, hotel e passagens.<br>Tudo fica disponível offline.'))
+      ${x.obs ? `<p class="muted" style="margin:8px 0 0">${esc(per(x.obs))}</p>` : ''}</article>`).join('') || empty('Guarde aqui códigos de reserva, hotel e passagens.<br>Tudo fica disponível offline.'))
       + `<button class="btn ghost" data-act="res-new">+ Nova reserva</button>`;
   }
   const items = live(S.pack), done = items.filter(i => i.on).length, p = items.length ? pct(done / items.length * 100) : 0;
