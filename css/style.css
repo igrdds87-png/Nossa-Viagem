@@ -212,3 +212,50 @@ input[type=date],input[type=time]{min-height:48px}
 .total{font-family:var(--serif);font-size:1.8rem;font-weight:800;color:#B5481F;margin:6px 0 20px}
 .ver{margin-top:26px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(88,115,130,.7);font-weight:700}
 .hero.mini .hero-in{display:none}
+
+/* ---------- Visual limpo (v6) ---------- */
+:root{--paper:#FAF7F1;--paper2:#F1ECE2;--card:#FFFFFF}
+html,body,#app{background:#FAF7F1 !important;background-image:none !important}
+.bunting{display:none}
+.top{padding:calc(14px + var(--sat)) 18px 8px}
+#view{padding:6px 18px 24px}
+.card,.mini,.fact,.it,.leg-b,.seg,.hero{border:1px solid rgba(23,57,75,.14);box-shadow:0 2px 10px rgba(23,57,75,.07)}
+.hero{border-radius:22px;border-width:0}
+.card{border-radius:20px;padding:18px;margin-bottom:18px}
+.fact{background:#FFF4D6}
+.icon{background:#fff;border:1px solid rgba(23,57,75,.16);box-shadow:0 2px 8px rgba(23,57,75,.1)}
+.av{border-width:1.5px}
+.sec{font-size:1.2rem;margin:30px 2px 14px}
+.sec::after{display:none}
+.btn{border:1px solid rgba(23,57,75,.22);box-shadow:none;border-radius:14px}
+.btn.primary{background:var(--sun);border-color:transparent;font-weight:800}
+.btn.danger{box-shadow:none}
+.btn.sm{box-shadow:none}
+.btn:active{transform:scale(.97);box-shadow:none}
+.nav{border-top:1px solid rgba(23,57,75,.1);background:rgba(255,255,255,.96);backdrop-filter:blur(8px)}
+.nav button i{border:0}
+.nav button.on i{background:#FFE9A8;border:0;box-shadow:none}
+.nav button span{font-size:.75rem}
+.chips button,.days button{border:1px solid rgba(23,57,75,.2)}
+.chips button.on,.days button.on{background:#FFE9A8;border-color:var(--sun);box-shadow:none}
+.seg{padding:4px}.seg button.on{background:#FFE9A8;box-shadow:none}
+.track{border:0;background:var(--paper2);height:12px}
+.fill{border-right:0}
+.leg .dot{border:0;box-shadow:none;width:42px;height:42px}
+.timeline::before{border-left:2px solid rgba(23,57,75,.15)}
+.row,.spot,.pk{border-bottom:1px solid rgba(23,57,75,.1)}
+.row .ic,.spot .em{border:0;background:var(--paper2)}
+.it{border-radius:18px;padding:16px;margin-bottom:12px}
+.it-t{font-size:1.05rem}
+.ck{border:2px solid rgba(23,57,75,.3)}
+.it-a{gap:6px;margin-top:12px}
+.it-a .btn{background:var(--paper2);border:0;padding:8px 12px;font-size:.8rem;border-radius:10px}
+.badge{border:0;background:var(--paper2)}
+.copy{border:0;background:var(--paper2)}
+input,select,textarea{border:1px solid rgba(23,57,75,.22)}
+input:focus,select:focus,textarea:focus{border-color:var(--sea);box-shadow:0 0 0 3px rgba(37,178,174,.18)}
+.sh-p{border:0;border-radius:26px 26px 0 0}
+.sh-h button{border:1px solid rgba(23,57,75,.2)}
+.big{font-size:2.5rem}
+.hero-in{border:0;box-shadow:0 2px 10px rgba(23,57,75,.15)}
+.chip{box-shadow:none}
