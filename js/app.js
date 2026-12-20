@@ -7,11 +7,11 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '3';
+const VERSION = '4';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
-  ['comida', 'Alimentação', '🍽️'], ['passeio', 'Passeios', '🏖️'], ['compras', 'Compras', '🛍️'],
+  ['comida', 'Alimentação', '🍲'], ['passeio', 'Passeios', '🏖️'], ['compras', 'Compras', '🛍️'],
   ['lembranca', 'Lembranças', '🎁'], ['saude', 'Saúde', '💊'], ['outros', 'Outros', '✨']
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c[0], { nome: c[1], emoji: c[2] }]));
@@ -48,6 +48,60 @@ const fmtS = s => { if (!s) return ''; const d = parseD(s); return `${pad(d.getD
 const mapsUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const uberUrl = q => 'https://m.uber.com/ul/?action=setPillPickup&dropoff[formatted_address]=' + encodeURIComponent(q);
 const first = n => (n || '').split(' ')[0];
+
+
+/* ---------- desenhos ---------- */
+const CATCOLOR = { transporte: '#25B2AE', uber: '#FFC24B', hospedagem: '#FF6A55', comida: '#E4673D', passeio: '#3E9E69', compras: '#FF9DB0', lembranca: '#B79CFF', saude: '#7FD6CF', outros: '#9AA9B3' };
+const av = (p, size = 36) => `<svg class="av ${p === 'Júlia' ? 'b' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${esc(p)}"><use href="#av-${p === 'Júlia' ? 'julia' : 'igor'}"/></svg>`;
+const empty = (msg, art = 'cactus') => `<div class="empty"><svg viewBox="${art === 'palm' ? '0 0 80 120' : '0 0 64 64'}"><use href="#${art === 'palm' ? 'palm' : 'art-' + art}"/></svg>${msg}</div>`;
+const HERO = `<svg class="scene" viewBox="0 0 360 262" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <rect width="360" height="262" fill="url(#g-sky)"/>
+  <g transform="translate(250 142)" stroke="#FFB02E" stroke-width="4" stroke-linecap="round">${[-80, -60, -40, -20, 0, 20, 40, 60, 80].map(a => `<line y1="-47" y2="-60" transform="rotate(${a})"/>`).join('')}</g>
+  <circle cx="250" cy="142" r="38" fill="#FFC24B" stroke="#17394B" stroke-width="3"/>
+  <use href="#cloud" x="30" y="34" width="70" height="35"/><use href="#cloud" x="150" y="20" width="52" height="26"/><use href="#cloud" x="296" y="46" width="48" height="24"/>
+  <path d="M118 62 q6 -8 12 0 q6 -8 12 0 M300 30 q5 -6 10 0 q5 -6 10 0" fill="none" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
+  <rect y="142" width="360" height="120" fill="url(#g-sea)"/>
+  <path d="M0 142 H360" stroke="#17394B" stroke-width="2.5"/>
+  <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7">
+    <path d="M0 158 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
+    <path d="M-14 174 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
+    <path d="M0 190 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
+  </g>
+  <!-- falésia -->
+  <clipPath id="cl-f"><path d="M0 116 C30 110 70 108 96 118 C110 126 114 140 122 154 C128 168 126 186 130 204 L0 204Z"/></clipPath>
+  <g clip-path="url(#cl-f)">
+    <rect width="140" height="210" fill="#E4673D"/>
+    <path d="M0 140 q18 -6 36 0 t36 0 t36 0 t36 0 V150 q-18 6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#F4D9A8"/>
+    <path d="M0 160 q18 6 36 0 t36 0 t36 0 t36 0 V172 q-18 -6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#C94F2E"/>
+    <path d="M0 182 q18 -6 36 0 t36 0 t36 0 t36 0 V192 q-18 6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#F4D9A8"/>
+  </g>
+  <path d="M0 116 C30 110 70 108 96 118 C110 126 114 140 122 154 C128 168 126 186 130 204 L0 204" fill="none" stroke="#17394B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M0 116 C30 110 70 108 96 118 L98 126 C70 119 30 122 0 128Z" fill="#3E9E69" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="22" cy="114" r="7" fill="#46AE74" stroke="#17394B" stroke-width="2"/><circle cx="100" cy="120" r="6" fill="#46AE74" stroke="#17394B" stroke-width="2"/>
+  <!-- Farol do Cabo Branco: torre triangular -->
+  <circle cx="72" cy="52" r="15" fill="#FFE79A" opacity=".75"/>
+  <path d="M72 42 L60 112 H72Z" fill="#FFFDF5" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M72 42 L84 112 H72Z" fill="#E3DAC4" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M63 96 H81 M65 80 H79 M67 66 H77" stroke="#17394B" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+  <rect x="68" y="34" width="8" height="10" rx="1.5" fill="#FFC24B" stroke="#17394B" stroke-width="2"/>
+  <path d="M66 34 L72 27 L78 34Z" fill="#FF6A55" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+  <!-- jangada -->
+  <path d="M184 166 Q206 180 238 166 L233 159 L189 159Z" fill="#B77A4B" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M211 159 V114" stroke="#17394B" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M213 117 V156 H243Z" fill="#FF6A55" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M209 128 V156 H190Z" fill="#FFC24B" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- areia -->
+  <path d="M0 214 C40 202 84 220 134 212 C184 204 232 220 290 210 C322 204 346 212 360 208 V262 H0Z" fill="#fff" opacity=".85"/>
+  <path d="M0 220 C40 208 84 226 134 218 C184 210 232 226 290 216 C322 210 346 218 360 214 V262 H0Z" fill="#F2D7A5" stroke="#17394B" stroke-width="2.5"/>
+  <use href="#palm" x="284" y="108" width="68" height="102"/><use href="#palm" x="328" y="140" width="44" height="66"/>
+</svg>`;
+const SPOTS = [
+  ['🌅', 'Nascer do sol no Farol do Cabo Branco', 'Ponto mais oriental das Américas. No verão, o primeiro raio chega perto das 5h.', 'Farol do Cabo Branco, João Pessoa'],
+  ['🏝️', 'Ponta do Seixas', 'Praia pequena entre falésias, melhor na maré baixa.', 'Ponta do Seixas, João Pessoa'],
+  ['⛪', 'Centro Cultural São Francisco', 'No Centro Histórico, um dos lugares mais procurados da cidade.', 'Centro Cultural São Francisco, João Pessoa'],
+  ['🏛️', 'Estação Cabo Branco', 'Projeto do Oscar Niemeyer, ao lado do farol.', 'Estação Cabo Branco Ciência Cultura e Artes, João Pessoa']
+];
+function skyTheme(on) { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = on ? '#FFF4DF' : '#0F1233'; }
 
 /* ---------- estado ---------- */
 let S = load();
@@ -149,7 +203,7 @@ function routeText() {
   legsSorted().filter(l => ['voo', 'onibus', 'carro'].includes(l.tipo)).forEach(l => { if (l.para) chain.push(l.para); });
   const out = [];
   chain.forEach(c => { if (c && out[out.length - 1] !== c) out.push(c); });
-  return out.length > 1 ? out.join(' → ') : esc(S.trip.destino);
+  return out.length > 1 ? out.map(esc).join(' → ') : esc(S.trip.destino);
 }
 function daysSorted() { return live(S.days).slice().sort((a, b) => a.n - b.n); }
 function itemsOf(d) { return live(d.itens).slice().sort((a, b) => a.ord - b.ord); }
@@ -222,7 +276,7 @@ function openSheet({ title, fields, onSave, onDelete, saveLabel }) {
 function render() {
   if (!S.setup || !S.me) { renderSetup(); return; }
   $('#nav').hidden = false;
-  $('#hello').textContent = `Oi, ${S.me} 🏮`;
+  $('#hello').textContent = `Oi, ${S.me}!`; $('#meav').innerHTML = av(S.me, 40);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const v = $('#view');
   const html = { home: viewHome, money: viewMoney, trip: viewTrip, bag: viewBag }[ui.tab]();
@@ -231,15 +285,16 @@ function render() {
 
 /* ----- primeira vez ----- */
 function renderSetup() {
-  $('#nav').hidden = true; $('#hello').textContent = '';
+  $('#nav').hidden = true; $('#hello').textContent = ''; $('#meav').innerHTML = '';
   const v = $('#view');
+  const mini = `<div class="hero mini">${HERO}<div class="hero-in"><h1>${esc(S.trip.destino)}</h1><p class="route">onde o sol nasce primeiro</p></div></div>`;
   if (!S.me) {
-    v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
-    <div class="who"><button data-act="who" data-p="Igor"><span>🧭</span>Igor</button><button data-act="who" data-p="Júlia"><span>🌸</span>Júlia</button></div>
+    v.innerHTML = `<div class="setup">${mini}<h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
+    <div class="who"><button data-act="who" data-p="Igor">${av('Igor', 76)}Igor</button><button data-act="who" data-p="Júlia">${av('Júlia', 76)}Júlia</button></div>
     <div class="ver">versão ${VERSION}</div></div>`;
     return;
   }
-  v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quanto você vai levar pra viagem, ${esc(S.me)}?</h1>
+  v.innerHTML = `<div class="setup">${mini}<h1>Quanto você vai levar pra viagem, ${esc(S.me)}?</h1>
   <p>É o dinheiro que você leva para ${esc(S.trip.destino)}. Dá pra mudar depois nos ajustes.</p>
   <div class="fld"><label>Valor (R$)</label><input id="su-v" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry[S.me])}"></div>
   <div class="total" id="su-t">${money(S.carry[S.me] || 0)}</div>
@@ -253,9 +308,9 @@ function viewHome() {
   const c = calc(), nx = nextItem();
   const usado = c.total ? pct(c.spent / c.total * 100) : 0;
   return `
-  <section class="hero"><div class="hero-img"></div><div class="hero-in">
-    <span class="chip">${esc(tripStatus())}</span>
-    <h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p></div></section>
+  <section class="hero">${HERO}<span class="chip">${esc(tripStatus())}</span>
+    <div class="hero-in"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p></div></section>
+  <div class="fact">☀️ João Pessoa é a “Porta do Sol”: a Ponta do Seixas é o ponto mais oriental das Américas.</div>
 
   <h2 class="sec">O caminho</h2>
   <div class="timeline">${legsSorted().map(legHtml).join('')}</div>
@@ -266,14 +321,17 @@ function viewHome() {
     <div class="lbl">Ainda temos</div>
     <div class="big ${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</div>
     <div class="track"><div class="fill ${usado >= 100 ? 'over' : ''}" style="width:${usado}%"></div></div>
-    <div class="muted" style="font-size:.85rem">Gastamos ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
+    <div class="muted" style="font-size:.85rem;font-weight:700">Gastamos ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
   </div>
 
   <h2 class="sec">Próximo no roteiro</h2>
   ${nx ? `<div class="card" data-act="go-trip" style="cursor:pointer"><b>${esc(nx.it.titulo)}</b>
-    <div class="muted" style="font-size:.85rem;margin-top:3px">Dia ${nx.d.n}${nx.d.data ? ' · ' + fmtD(nx.d.data) : ''}${nx.it.hora ? ' · ' + esc(nx.it.hora) : ''}</div>
+    <div class="muted" style="font-size:.85rem;margin-top:3px;font-weight:700">Dia ${nx.d.n}${nx.d.data ? ' · ' + fmtD(nx.d.data) : ''}${nx.it.hora ? ' · ' + esc(nx.it.hora) : ''}</div>
     ${nx.it.local ? `<div class="it-a"><a class="btn" href="${mapsUrl(nx.it.local)}" target="_blank" rel="noopener">📍 Maps</a><a class="btn" href="${uberUrl(nx.it.local)}" target="_blank" rel="noopener">🚗 Uber</a></div>` : ''}</div>`
-    : `<div class="card empty">Nada pendente. Adicione itens no Roteiro.</div>`}`;
+    : `<div class="card">${empty('Nada pendente. Adicione itens no Roteiro.')}</div>`}
+
+  <h2 class="sec">Pra não perder em João Pessoa</h2>
+  <div class="card">${SPOTS.map(p => `<div class="spot"><div class="em">${p[0]}</div><div><b>${esc(p[1])}</b><small>${esc(p[2])}</small><a class="btn sm" href="${mapsUrl(p[3])}" target="_blank" rel="noopener">📍 Ver no Maps</a></div></div>`).join('')}</div>`;
 }
 function legHtml(l) {
   return `<article class="leg" data-act="leg-edit" data-id="${l.id}"><div class="dot">${ICON[l.tipo] || '📍'}</div><div class="leg-b">
@@ -318,10 +376,10 @@ function viewMoney() {
   if (ui.mc) list = list.filter(x => x.cat === ui.mc);
 
   let acerto;
-  if (Math.abs(c.acerto) < 0.005) acerto = `<div class="acc"><div class="ic">🤝</div><div><b>Estamos quites</b><div class="muted" style="font-size:.85rem">Nada a acertar entre vocês.</div></div></div>`;
+  if (Math.abs(c.acerto) < 0.005) acerto = `<div class="acc"><div class="duo">${av('Igor', 38)}🤝${av('Júlia', 38)}</div><div><b>Estamos quites</b><div class="muted" style="font-size:.85rem">Nada a acertar entre vocês.</div></div></div>`;
   else {
     const dev = c.acerto > 0 ? 'Júlia' : 'Igor', rec = c.acerto > 0 ? 'Igor' : 'Júlia';
-    acerto = `<div class="acc"><div class="ic">🤝</div><div><b>${dev} deve ${money(Math.abs(c.acerto))} ao ${rec}</b><div class="muted" style="font-size:.85rem">Considerando o que foi dividido entre os dois.</div></div></div>`;
+    acerto = `<div class="acc"><div class="duo">${av(dev, 38)}→${av(rec, 38)}</div><div><b>${dev} deve ${money(Math.abs(c.acerto))} ao ${rec}</b><div class="muted" style="font-size:.85rem">Considerando o que foi dividido entre os dois.</div></div></div>`;
   }
 
   let porDia = '';
@@ -329,9 +387,9 @@ function viewMoney() {
     const m = {};
     live(S.exp).filter(x => x.tipo === 'out').forEach(x => { m[x.data || ''] = (m[x.data || ''] || 0) + (Number(x.valor) || 0); });
     const arr = Object.entries(m).sort((a, b) => b[0].localeCompare(a[0]));
-    porDia = arr.length ? arr.map(([d, v]) => `<div class="bar-row"><div class="t"><span>${d ? fmtD(d) : 'Sem data'}</span><b>${money(v)}</b></div><div class="track"><div class="fill" style="width:${pct(v / Math.max(...arr.map(a => a[1])) * 100)}%"></div></div></div>`).join('') : '<div class="empty">Ainda sem gastos.</div>';
+    porDia = arr.length ? arr.map(([d, v]) => `<div class="bar-row"><div class="t"><span>${d ? fmtD(d) : 'Sem data'}</span><b>${money(v)}</b></div><div class="track"><div class="fill" style="width:${pct(v / Math.max(...arr.map(a => a[1])) * 100)}%"></div></div></div>`).join('') : empty('Ainda sem gastos.', 'palm');
   }
-  const porCat = cats.length ? cats.map(([k, v]) => `<div class="bar-row"><div class="t"><span>${CAT[k]?.emoji || '✨'} ${esc(CAT[k]?.nome || k)}</span><b>${money(v)} <small class="muted">${pct(v / totalGasto * 100)}%</small></b></div><div class="track"><div class="fill" style="width:${pct(v / totalGasto * 100)}%"></div></div></div>`).join('') : '<div class="empty">Ainda sem gastos.</div>';
+  const porCat = cats.length ? cats.map(([k, v]) => `<div class="bar-row"><div class="t"><span>${CAT[k]?.emoji || '✨'} ${esc(CAT[k]?.nome || k)}</span><b>${money(v)} <small class="muted">${pct(v / totalGasto * 100)}%</small></b></div><div class="track"><div class="fill" style="width:${pct(v / totalGasto * 100)}%;background:${CATCOLOR[k] || '#9AA9B3'}"></div></div></div>`).join('') : empty('Ainda sem gastos.', 'palm');
 
   // lista agrupada por dia
   let rows = '', last = null;
@@ -358,7 +416,7 @@ function viewMoney() {
     </div>
   </div>
   <div class="grid2" style="margin-bottom:14px">
-    ${P.map(p => `<div class="mini"><div class="lbl">${p === 'Igor' ? '🧭' : '🌸'} ${p}</div><b class="${c.per[p].saldo < 0 ? 'neg' : ''}">${money(c.per[p].saldo)}</b><small>levou ${money(c.per[p].carry)}<br>pagou ${money(c.per[p].spent)}</small></div>`).join('')}
+    ${P.map(p => `<div class="mini"><div class="lbl who-l">${av(p, 28)}<span>${p}</span></div><b class="${c.per[p].saldo < 0 ? 'neg' : ''}">${money(c.per[p].saldo)}</b><small>levou ${money(c.per[p].carry)}<br>pagou ${money(c.per[p].spent)}</small></div>`).join('')}
   </div>
   <div class="btns" style="margin-bottom:6px"><button class="btn primary" data-act="exp-new" data-t="out">− Registrar gasto</button><button class="btn" data-act="exp-new" data-t="in">+ Entrada</button></div>
 
@@ -374,7 +432,7 @@ function viewMoney() {
     ${['all', ...P].map(p => `<button data-act="mf" data-v="${p}" class="${ui.mf === p ? 'on' : ''}">${p === 'all' ? 'Todos' : p}</button>`).join('')}
     ${CATS.map(c => `<button data-act="mc" data-v="${c[0]}" class="${ui.mc === c[0] ? 'on' : ''}">${c[2]} ${c[1]}</button>`).join('')}
   </div>
-  <div class="card" style="padding:6px 14px">${rows || '<div class="empty">Nenhum lançamento ainda.<br>Toque em “Registrar gasto”.</div>'}</div>`;
+  <div class="card" style="padding:6px 14px">${rows || empty('Nenhum lançamento ainda.<br>Toque em “Registrar gasto”.')}</div>`;
 }
 function expForm(x, tipo, pre) {
   const nova = !x;
@@ -405,7 +463,7 @@ function expForm(x, tipo, pre) {
 /* ----- roteiro ----- */
 function viewTrip() {
   const days = daysSorted();
-  if (!days.length) return `<div class="empty">Nenhum dia ainda.</div><button class="btn ghost" data-act="day-new">+ Adicionar dia</button>`;
+  if (!days.length) return `${empty('Nenhum dia ainda.')}<button class="btn ghost" data-act="day-new">+ Adicionar dia</button>`;
   if (!ui.day || !days.find(d => d.id === ui.day)) ui.day = days[0].id;
   const d = days.find(x => x.id === ui.day), items = itemsOf(d);
   const prev = items.reduce((s, i) => s + (Number(i.custo) || 0), 0);
@@ -417,7 +475,7 @@ function viewTrip() {
     <div><h2 style="font-size:1.3rem">${esc(d.titulo || 'Dia ' + d.n)}</h2>
     <div class="muted" style="font-size:.85rem;margin-top:3px">${d.data ? fmtD(d.data) + ' · ' : ''}${done}/${items.length} feitos${prev ? ' · previsto ' + money(prev) : ''}</div></div>
     <button class="btn sm" data-act="day-edit" data-id="${d.id}">Editar dia</button></div></div>
-  ${items.map((i, idx) => itHtml(i, idx, items.length)).join('') || '<div class="empty">Dia livre. Adicione o primeiro item.</div>'}
+  ${items.map((i, idx) => itHtml(i, idx, items.length)).join('') || empty('Dia livre. Adicione o primeiro item.', 'palm')}
   <button class="btn ghost" data-act="it-new">+ Adicionar item</button>`;
 }
 function itHtml(i, idx, n) {
@@ -483,7 +541,7 @@ function viewBag() {
       ${x.codigo ? `<div class="code">${esc(x.codigo)}</div><button class="copy" data-act="copy" data-v="${esc(x.codigo)}">Copiar código ⧉</button>` : ''}
       ${(x.data || x.hora) ? `<div style="margin-top:8px;color:var(--amber)">${x.data ? fmtD(x.data) : ''}${x.hora ? ' · ' + esc(x.hora) : ''}</div>` : ''}
       ${x.end ? `<p class="muted" style="margin:6px 0 0">📍 ${esc(x.end)}</p><div class="it-a"><a class="btn" href="${mapsUrl(x.end)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(x.end)}" target="_blank" rel="noopener">Uber</a></div>` : ''}
-      ${x.obs ? `<p class="muted" style="margin:8px 0 0">${esc(x.obs)}</p>` : ''}</article>`).join('') || `<div class="empty">Guarde aqui códigos de reserva, hotel e passagens.<br>Tudo fica disponível offline.</div>`)
+      ${x.obs ? `<p class="muted" style="margin:8px 0 0">${esc(x.obs)}</p>` : ''}</article>`).join('') || empty('Guarde aqui códigos de reserva, hotel e passagens.<br>Tudo fica disponível offline.'))
       + `<button class="btn ghost" data-act="res-new">+ Nova reserva</button>`;
   }
   const items = live(S.pack), done = items.filter(i => i.on).length, p = items.length ? pct(done / items.length * 100) : 0;
@@ -519,7 +577,7 @@ function openSettings() {
   <div class="sh-h"><b>Ajustes</b><button type="button" data-sh="close">✕</button></div>
 
   <div class="sh-sec">Quem está usando</div>
-  <div class="chips" style="margin:0 0 4px;padding:0"><button data-act="me" data-p="Igor" class="${S.me === 'Igor' ? 'on' : ''}">🧭 Igor</button><button data-act="me" data-p="Júlia" class="${S.me === 'Júlia' ? 'on' : ''}">🌸 Júlia</button></div>
+  <div class="chips" style="margin:0 0 4px;padding:0"><button data-act="me" data-p="Igor" class="${S.me === 'Igor' ? 'on' : ''}">${av('Igor', 24)} Igor</button><button data-act="me" data-p="Júlia" class="${S.me === 'Júlia' ? 'on' : ''}">${av('Júlia', 24)} Júlia</button></div>
 
   <div class="sh-sec">Dinheiro que cada um leva</div>
   <div class="fld two"><div><label>Igor</label><input id="st-i" inputmode="decimal" value="${moneyIn(S.carry.Igor)}"></div><div><label>Júlia</label><input id="st-j" inputmode="decimal" value="${moneyIn(S.carry['Júlia'])}"></div></div>
@@ -624,6 +682,7 @@ let introTimers = [], raf = 0;
 function runIntro() {
   const el = $('#intro'); if (!el) return;
   introTimers.forEach(clearTimeout); introTimers = [];
+  skyTheme(false);
   el.className = ''; el.hidden = false; el.style.display = ''; el.setAttribute('aria-hidden', 'false');
   void el.offsetWidth;
   const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
@@ -639,7 +698,7 @@ function runIntro() {
   function finish() {
     introTimers.forEach(clearTimeout); introTimers = [];
     try { sessionStorage.setItem('nv_intro', '1'); } catch (e) { }
-    el.classList.add('out');
+    el.classList.add('out'); skyTheme(true);
     $('#app').hidden = false; render();
     setTimeout(() => { el.style.display = 'none'; el.setAttribute('aria-hidden', 'true'); cancelAnimationFrame(raf); }, 1000);
   }
@@ -671,7 +730,7 @@ function startFire() {
 /* ---------- início ---------- */
 function boot() {
   let seen = false; try { seen = sessionStorage.getItem('nv_intro') === '1'; } catch (e) { }
-  if (seen) { $('#intro').style.display = 'none'; $('#app').hidden = false; render(); }
+  if (seen) { $('#intro').style.display = 'none'; skyTheme(true); $('#app').hidden = false; render(); }
   else runIntro();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const had = !!navigator.serviceWorker.controller;
