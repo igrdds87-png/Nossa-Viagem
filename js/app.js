@@ -58,7 +58,8 @@ function seed() {
   return {
     v: 1, t, setup: false, me: null,
     trip: { ...D.trip, t },
-    carry: { ...D.carry, t },
+    carry: { ...D.carry },
+    carryT: { 'Igor': 0, 'Júlia': 0 },
     legs: D.legs.map(l => ({ id: uid(), t, ord: ord++, ...l })),
     days: D.days.map((d, i) => ({ id: uid(), t, n: i + 1, titulo: d.titulo, data: d.data, itens: d.itens.map((it, j) => ({ id: uid(), t, ord: j, done: false, ...it })) })),
     exp: [],
@@ -67,11 +68,12 @@ function seed() {
   };
 }
 function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) return r; } catch (e) { }
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { r.carryT = r.carryT || { 'Igor': 0, 'Júlia': 0 }; if (r.carry) delete r.carry.t; return r; } } catch (e) { }
   return seed();
 }
 function save() { S.t = now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 const touch = o => { o.t = now(); return o; };
+function setCarry(p, v) { if ((S.carry[p] || 0) !== v) { S.carry[p] = v; S.carryT[p] = now(); } }
 
 /* ---------- mesclar (sincronizar entre os dois celulares) ---------- */
 function mergeList(a, b) {
@@ -90,8 +92,7 @@ function mergeAll(o) {
   });
   S.days = [...dm.values()];
   if ((o.trip?.t || 0) > (S.trip.t || 0)) S.trip = o.trip;
-  if ((o.carry?.t || 0) > (S.carry.t || 0)) S.carry = o.carry;
-  if (o.setup) S.setup = true;
+  P.forEach(p => { if ((o.carryT?.[p] || 0) > (S.carryT[p] || 0)) { S.carry[p] = o.carry[p] || 0; S.carryT[p] = o.carryT[p]; } });
   save();
 }
 const exportCode = () => 'NV1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ ...S, me: null }))));
@@ -231,19 +232,18 @@ function render() {
 function renderSetup() {
   $('#nav').hidden = true; $('#hello').textContent = '';
   const v = $('#view');
-  if (ui.step === 1 && !S.setup) {
-    v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quanto vocês vão levar pra viagem?</h1>
-    <p>É o dinheiro de cada um para ${esc(S.trip.destino)}. Dá pra mudar depois nos ajustes.</p>
-    <div class="fld"><label>Igor leva</label><input id="su-i" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry.Igor)}"></div>
-    <div class="fld"><label>Júlia leva</label><input id="su-j" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry['Júlia'])}"></div>
-    <div class="total" id="su-t">${money((S.carry.Igor || 0) + (S.carry['Júlia'] || 0))}</div>
-    <button class="btn primary" style="width:100%" data-act="setup-next">Continuar</button></div>`;
-    const upd = () => { $('#su-t').textContent = money(parseMoney($('#su-i').value) + parseMoney($('#su-j').value)); };
-    $('#su-i').oninput = upd; $('#su-j').oninput = upd;
-  } else {
+  if (!S.me) {
     v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
     <div class="who"><button data-act="who" data-p="Igor"><span>🧭</span>Igor</button><button data-act="who" data-p="Júlia"><span>🌸</span>Júlia</button></div></div>`;
+    return;
   }
+  v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quanto você vai levar pra viagem, ${esc(S.me)}?</h1>
+  <p>É o dinheiro que você leva para ${esc(S.trip.destino)}. Dá pra mudar depois nos ajustes.</p>
+  <div class="fld"><label>Valor (R$)</label><input id="su-v" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry[S.me])}"></div>
+  <div class="total" id="su-t">${money(S.carry[S.me] || 0)}</div>
+  <button class="btn primary" style="width:100%" data-act="setup-next">Começar</button>
+  <button class="btn ghost" style="margin-top:10px" data-act="setup-back">← Não sou ${esc(S.me)}</button></div>`;
+  $('#su-v').oninput = () => { $('#su-t').textContent = money(parseMoney($('#su-v').value)); };
 }
 
 /* ----- início ----- */
@@ -556,14 +556,12 @@ document.addEventListener('click', ev => {
     case 'go-money': ui.tab = 'money'; render(); window.scrollTo(0, 0); break;
     case 'go-trip': ui.tab = 'trip'; render(); window.scrollTo(0, 0); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.v).then(() => toast('Copiado ✔')).catch(() => toast('Não consegui copiar')); break;
-    case 'setup-next': {
-      S.carry['Igor'] = parseMoney($('#su-i').value); S.carry['Júlia'] = parseMoney($('#su-j').value); touch(S.carry);
-      ui.step = 2; save(); render(); break;
-    }
-    case 'who': S.me = a.dataset.p; S.setup = true; save(); render(); break;
+    case 'setup-next': setCarry(S.me, parseMoney($('#su-v').value)); S.setup = true; save(); render(); window.scrollTo(0, 0); break;
+    case 'setup-back': S.me = null; save(); render(); break;
+    case 'who': S.me = a.dataset.p; save(); render(); break;
     case 'me': S.me = a.dataset.p; save(); openSettings(); render(); break;
     case 'st-save':
-      S.carry['Igor'] = parseMoney($('#st-i').value); S.carry['Júlia'] = parseMoney($('#st-j').value); touch(S.carry);
+      setCarry('Igor', parseMoney($('#st-i').value)); setCarry('Júlia', parseMoney($('#st-j').value));
       S.trip.origem = $('#st-o').value.trim(); S.trip.destino = $('#st-d').value.trim() || 'João Pessoa'; touch(S.trip);
       save(); closeSheet(); render(); toast('Salvo ✔'); break;
     case 'sync-copy': {
@@ -577,7 +575,7 @@ document.addEventListener('click', ev => {
       try { importCode($('#sync-t').value); closeSheet(); render(); toast('Dados juntados ✔'); } catch (e) { toast('Código inválido'); }
       break;
     case 'intro': closeSheet(); runIntro(); break;
-    case 'reset': if (confirm('Apagar TUDO deste celular e começar do zero?')) { localStorage.removeItem(KEY); S = seed(); ui.step = 1; closeSheet(); render(); } break;
+    case 'reset': if (confirm('Apagar TUDO deste celular e começar do zero?')) { localStorage.removeItem(KEY); S = seed(); closeSheet(); render(); } break;
 
     case 'leg-new': legForm(); break;
     case 'leg-edit': legForm(S.legs.find(l => l.id === id)); break;
@@ -632,13 +630,10 @@ function runIntro() {
   at(3200, () => el.classList.add('t1'));
   at(4400, () => el.classList.add('t2'));
   at(6200, () => el.classList.add('t3'));
-  at(7600, () => el.classList.add('tap'));
-  at(13500, finish);
+  at(7600, () => { el.classList.add('tap'); ready = true; });
   startFire();
-  let ready = false; at(900, () => { ready = true; });
-  const skip = () => { if (ready) finish(); };
-  el.onclick = skip;
-  el.querySelector('.in-skip').onclick = ev => { ev.stopPropagation(); finish(); };
+  let ready = false;
+  el.onclick = () => { if (ready) finish(); };
   function finish() {
     introTimers.forEach(clearTimeout); introTimers = [];
     try { sessionStorage.setItem('nv_intro', '1'); } catch (e) { }

@@ -60,9 +60,6 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
   letter-spacing:.22em;text-transform:uppercase;color:#FFE9C9;opacity:0;transition:opacity 1s;text-shadow:0 1px 10px #000}
 #intro.tap .in-tap{opacity:1;animation:blink 2.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.35}}
-.in-skip{position:absolute;right:14px;top:calc(var(--sat) + 14px);z-index:6;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.2);
-  color:#fff;border-radius:99px;padding:6px 14px;font-size:.8rem;opacity:0;transition:opacity 1s .8s}
-#intro.go .in-skip{opacity:.85}
 #intro.out{opacity:0;transition:opacity 1s ease;pointer-events:none}
 
 /* ---------- Estrutura ---------- */
