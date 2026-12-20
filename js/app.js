@@ -1,0 +1,682 @@
+(() => {
+'use strict';
+
+/* =====================================================
+   Nossa Viagem · João Pessoa
+   Tudo fica salvo no aparelho (localStorage) e funciona offline.
+   ===================================================== */
+
+const KEY = 'nv_estado_v1';
+const P = ['Igor', 'Júlia'];
+const CATS = [
+  ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
+  ['comida', 'Alimentação', '🍽️'], ['passeio', 'Passeios', '🏖️'], ['compras', 'Compras', '🛍️'],
+  ['lembranca', 'Lembranças', '🎁'], ['saude', 'Saúde', '💊'], ['outros', 'Outros', '✨']
+];
+const CAT = Object.fromEntries(CATS.map(c => [c[0], { nome: c[1], emoji: c[2] }]));
+const FORMAS = ['Dinheiro', 'Pix', 'Cartão'];
+const TIPOS = [['voo', '✈️ Voo'], ['onibus', '🚌 Ônibus'], ['hotel', '🏨 Hospedagem'], ['carro', '🚗 Carro/Uber'], ['volta', '🏠 Volta'], ['outro', '📍 Outro']];
+const ICON = { voo: '✈️', onibus: '🚌', hotel: '🏨', carro: '🚗', volta: '🏠', outro: '📍' };
+const PACKCATS = ['Documentos', 'Eletrônicos', 'Roupas', 'Higiene', 'Saúde', 'Outros'];
+
+/* ---------- utilitários ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => Date.now();
+const live = a => (a || []).filter(x => !x.del);
+const sum = a => a.reduce((s, x) => s + (Number(x.valor) || 0), 0);
+const money = n => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = n => (Number(n) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pct = n => Math.max(0, Math.min(100, Math.round(n)));
+function parseMoney(s) {
+  if (typeof s === 'number') return s;
+  s = String(s || '').replace(/[^\d,.-]/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  return parseFloat(s) || 0;
+}
+const moneyIn = n => (n ? String(n).replace('.', ',') : '');
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const fmtD = s => { if (!s) return ''; const d = parseD(s); return `${WD[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+const fmtS = s => { if (!s) return ''; const d = parseD(s); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
+const mapsUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const uberUrl = q => 'https://m.uber.com/ul/?action=setPillPickup&dropoff[formatted_address]=' + encodeURIComponent(q);
+const first = n => (n || '').split(' ')[0];
+
+/* ---------- estado ---------- */
+let S = load();
+const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
+
+function seed() {
+  const D = window.SEED, t = now();
+  let ord = 0;
+  return {
+    v: 1, t, setup: false, me: null,
+    trip: { ...D.trip, t },
+    carry: { ...D.carry, t },
+    legs: D.legs.map(l => ({ id: uid(), t, ord: ord++, ...l })),
+    days: D.days.map((d, i) => ({ id: uid(), t, n: i + 1, titulo: d.titulo, data: d.data, itens: d.itens.map((it, j) => ({ id: uid(), t, ord: j, done: false, ...it })) })),
+    exp: [],
+    pack: D.pack.map(([cat, label], i) => ({ id: uid(), t, ord: i, cat, label, on: false })),
+    res: []
+  };
+}
+function load() {
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) return r; } catch (e) { }
+  return seed();
+}
+function save() { S.t = now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+const touch = o => { o.t = now(); return o; };
+
+/* ---------- mesclar (sincronizar entre os dois celulares) ---------- */
+function mergeList(a, b) {
+  const m = new Map();
+  [...(a || []), ...(b || [])].forEach(x => { const o = m.get(x.id); if (!o || (x.t || 0) > (o.t || 0)) m.set(x.id, x); });
+  return [...m.values()];
+}
+function mergeAll(o) {
+  ['legs', 'exp', 'pack', 'res'].forEach(k => { S[k] = mergeList(S[k], o[k]); });
+  const dm = new Map();
+  [...S.days, ...(o.days || [])].forEach(d => {
+    const p = dm.get(d.id);
+    if (!p) { dm.set(d.id, d); return; }
+    const win = (d.t || 0) > (p.t || 0) ? d : p;
+    dm.set(d.id, { ...win, itens: mergeList(p.itens, d.itens) });
+  });
+  S.days = [...dm.values()];
+  if ((o.trip?.t || 0) > (S.trip.t || 0)) S.trip = o.trip;
+  if ((o.carry?.t || 0) > (S.carry.t || 0)) S.carry = o.carry;
+  if (o.setup) S.setup = true;
+  save();
+}
+const exportCode = () => 'NV1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ ...S, me: null }))));
+function importCode(c) {
+  c = String(c || '').trim();
+  if (!c.startsWith('NV1.')) throw new Error('código inválido');
+  mergeAll(JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))));
+}
+
+/* ---------- cálculos ---------- */
+function calc() {
+  const e = live(S.exp), out = e.filter(x => x.tipo === 'out'), inn = e.filter(x => x.tipo === 'in');
+  const carry = (S.carry.Igor || 0) + (S.carry['Júlia'] || 0);
+  const spent = sum(out), income = sum(inn), total = carry + income;
+  const per = {};
+  P.forEach(p => {
+    const c = S.carry[p] || 0, i = sum(inn.filter(x => x.por === p)), g = sum(out.filter(x => x.por === p));
+    per[p] = { carry: c, income: i, spent: g, saldo: c + i - g };
+  });
+  // acerto de contas
+  let igorTem = 0;
+  out.forEach(x => {
+    const v = Number(x.valor) || 0, outro = x.por === 'Igor' ? 'Júlia' : 'Igor';
+    let deve = 0;
+    if (x.para === 'ambos') deve = v / 2; else if (x.para === outro) deve = v;
+    if (deve) igorTem += x.por === 'Igor' ? deve : -deve;
+  });
+  return { carry, income, spent, total, balance: total - spent, per, acerto: igorTem };
+}
+function spentByCat() {
+  const m = {};
+  live(S.exp).filter(x => x.tipo === 'out').forEach(x => { m[x.cat] = (m[x.cat] || 0) + (Number(x.valor) || 0); });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+function legsSorted() {
+  return live(S.legs).slice().sort((a, b) => {
+    const ka = (a.data || '9999') + (a.hora || '99:99'), kb = (b.data || '9999') + (b.hora || '99:99');
+    return ka === kb ? (a.ord || 0) - (b.ord || 0) : ka < kb ? -1 : 1;
+  });
+}
+function tripStatus() {
+  const ds = live(S.legs).map(l => l.data).filter(Boolean).sort();
+  if (!ds.length) return 'Defina as datas da viagem';
+  const start = parseD(ds[0]), end = parseD(ds[ds.length - 1]), t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((start - t) / 864e5);
+  if (diff > 1) return `Faltam ${diff} dias`;
+  if (diff === 1) return 'Falta 1 dia';
+  if (t <= end) return `Em viagem · Dia ${Math.round((t - start) / 864e5) + 1} de ${Math.round((end - start) / 864e5) + 1}`;
+  return 'Viagem concluída';
+}
+function routeText() {
+  const chain = [S.trip.origem];
+  legsSorted().filter(l => ['voo', 'onibus', 'carro'].includes(l.tipo)).forEach(l => { if (l.para) chain.push(l.para); });
+  const out = [];
+  chain.forEach(c => { if (c && out[out.length - 1] !== c) out.push(c); });
+  return out.length > 1 ? out.join(' → ') : esc(S.trip.destino);
+}
+function daysSorted() { return live(S.days).slice().sort((a, b) => a.n - b.n); }
+function itemsOf(d) { return live(d.itens).slice().sort((a, b) => a.ord - b.ord); }
+function nextItem() {
+  for (const d of daysSorted()) { const it = itemsOf(d).find(i => !i.done); if (it) return { d, it }; }
+  return null;
+}
+
+/* ---------- toast e sheet ---------- */
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2000);
+}
+function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+function fieldHtml(f, vals) {
+  const v = vals[f.k];
+  let inner = '';
+  if (f.type === 'seg' || f.type === 'chips') {
+    inner = `<div class="chips">${f.opts.map(([val, lab]) => `<button type="button" data-k="${f.k}" data-v="${esc(val)}" class="${v === val ? 'on' : ''}">${esc(lab)}</button>`).join('')}</div>`;
+  } else if (f.type === 'area') {
+    inner = `<textarea name="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>`;
+  } else if (f.type === 'money') {
+    inner = `<input name="${f.k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(v)}">`;
+  } else {
+    inner = `<input name="${f.k}" type="${f.type || 'text'}" placeholder="${esc(f.ph || '')}" autocomplete="off" value="${esc(v)}">`;
+  }
+  return `<div class="fld" data-f="${f.k}"><label>${esc(f.label)}</label>${inner}</div>`;
+}
+function openSheet({ title, fields, onSave, onDelete, saveLabel }) {
+  const vals = {};
+  fields.forEach(f => { vals[f.k] = f.value ?? ''; });
+  const el = $('#sheet');
+  el.hidden = false;
+  el.innerHTML = `<div class="sh-bg" data-sh="close"></div>
+  <form class="sh-p" novalidate><div class="sh-h"><b>${esc(title)}</b><button type="button" data-sh="close" aria-label="Fechar">✕</button></div>
+  ${fields.map(f => fieldHtml(f, vals)).join('')}
+  <div class="sh-f">${onDelete ? '<button type="button" class="btn danger" data-sh="del">Excluir</button>' : ''}<button class="btn primary" type="submit">${saveLabel || 'Salvar'}</button></div></form>`;
+  const form = el.querySelector('form');
+  const refresh = () => fields.forEach(f => {
+    if (!f.only) return;
+    const box = form.querySelector(`[data-f="${f.k}"]`);
+    if (box) box.hidden = vals[f.only[0]] !== f.only[1];
+  });
+  refresh();
+  form.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-k]');
+    if (b) {
+      vals[b.dataset.k] = b.dataset.v;
+      b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      refresh(); return;
+    }
+    if (ev.target.closest('[data-sh="del"]')) { if (confirm('Excluir mesmo?')) { onDelete(); closeSheet(); } }
+  });
+  form.addEventListener('submit', ev => {
+    ev.preventDefault();
+    fields.forEach(f => { if (!['seg', 'chips'].includes(f.type)) { const i = form.elements[f.k]; if (i) vals[f.k] = i.value; } });
+    for (const f of fields) {
+      if (f.req && (!f.only || vals[f.only[0]] === f.only[1]) && !String(vals[f.k]).trim()) { toast(`Preencha: ${f.label}`); form.elements[f.k]?.focus(); return; }
+      if (f.type === 'money' && f.req && !parseMoney(vals[f.k])) { toast('Coloque um valor maior que zero'); form.elements[f.k]?.focus(); return; }
+    }
+    onSave(vals); closeSheet();
+  });
+  const firstIn = form.querySelector('input[name]'); if (firstIn && !firstIn.value && fields[0]?.focus) firstIn.focus();
+}
+
+/* =====================================================
+   TELAS
+   ===================================================== */
+function render() {
+  if (!S.setup || !S.me) { renderSetup(); return; }
+  $('#nav').hidden = false;
+  $('#hello').textContent = `Oi, ${S.me} 🏮`;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  const v = $('#view');
+  const html = { home: viewHome, money: viewMoney, trip: viewTrip, bag: viewBag }[ui.tab]();
+  v.innerHTML = html;
+}
+
+/* ----- primeira vez ----- */
+function renderSetup() {
+  $('#nav').hidden = true; $('#hello').textContent = '';
+  const v = $('#view');
+  if (ui.step === 1 && !S.setup) {
+    v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quanto vocês vão levar pra viagem?</h1>
+    <p>É o dinheiro de cada um para ${esc(S.trip.destino)}. Dá pra mudar depois nos ajustes.</p>
+    <div class="fld"><label>Igor leva</label><input id="su-i" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry.Igor)}"></div>
+    <div class="fld"><label>Júlia leva</label><input id="su-j" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry['Júlia'])}"></div>
+    <div class="total" id="su-t">${money((S.carry.Igor || 0) + (S.carry['Júlia'] || 0))}</div>
+    <button class="btn primary" style="width:100%" data-act="setup-next">Continuar</button></div>`;
+    const upd = () => { $('#su-t').textContent = money(parseMoney($('#su-i').value) + parseMoney($('#su-j').value)); };
+    $('#su-i').oninput = upd; $('#su-j').oninput = upd;
+  } else {
+    v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
+    <div class="who"><button data-act="who" data-p="Igor"><span>🧭</span>Igor</button><button data-act="who" data-p="Júlia"><span>🌸</span>Júlia</button></div></div>`;
+  }
+}
+
+/* ----- início ----- */
+function viewHome() {
+  const c = calc(), nx = nextItem();
+  const usado = c.total ? pct(c.spent / c.total * 100) : 0;
+  return `
+  <section class="hero"><div class="hero-img"></div><div class="hero-in">
+    <span class="chip">${esc(tripStatus())}</span>
+    <h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p></div></section>
+
+  <h2 class="sec">O caminho</h2>
+  <div class="timeline">${legsSorted().map(legHtml).join('')}</div>
+  <button class="btn ghost" data-act="leg-new">+ Adicionar etapa</button>
+
+  <h2 class="sec">Dinheiro da viagem</h2>
+  <div class="card" data-act="go-money" style="cursor:pointer">
+    <div class="lbl">Ainda temos</div>
+    <div class="big ${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</div>
+    <div class="track"><div class="fill ${usado >= 100 ? 'over' : ''}" style="width:${usado}%"></div></div>
+    <div class="muted" style="font-size:.85rem">Gastamos ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
+  </div>
+
+  <h2 class="sec">Próximo no roteiro</h2>
+  ${nx ? `<div class="card" data-act="go-trip" style="cursor:pointer"><b>${esc(nx.it.titulo)}</b>
+    <div class="muted" style="font-size:.85rem;margin-top:3px">Dia ${nx.d.n}${nx.d.data ? ' · ' + fmtD(nx.d.data) : ''}${nx.it.hora ? ' · ' + esc(nx.it.hora) : ''}</div>
+    ${nx.it.local ? `<div class="it-a"><a class="btn" href="${mapsUrl(nx.it.local)}" target="_blank" rel="noopener">📍 Maps</a><a class="btn" href="${uberUrl(nx.it.local)}" target="_blank" rel="noopener">🚗 Uber</a></div>` : ''}</div>`
+    : `<div class="card empty">Nada pendente. Adicione itens no Roteiro.</div>`}`;
+}
+function legHtml(l) {
+  return `<article class="leg" data-act="leg-edit" data-id="${l.id}"><div class="dot">${ICON[l.tipo] || '📍'}</div><div class="leg-b">
+    <b>${esc(l.titulo)}</b>
+    ${(l.de || l.para) ? `<small>${esc(l.de)}${l.de && l.para ? ' → ' : ''}${esc(l.para)}</small>` : ''}
+    <div class="meta">${l.data ? fmtD(l.data) : '<i>data a definir</i>'}${l.hora ? ' · ' + esc(l.hora) : ''}${l.cia ? ' · ' + esc(l.cia) : ''}</div>
+    ${l.codigo ? `<button class="copy" data-act="copy" data-v="${esc(l.codigo)}">${esc(l.codigo)} ⧉</button>` : ''}
+    ${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></article>`;
+}
+function legForm(l) {
+  const nova = !l;
+  l = l || { tipo: 'voo', titulo: '', de: '', para: '', data: '', hora: '', cia: '', codigo: '', obs: '' };
+  openSheet({
+    title: nova ? 'Nova etapa' : 'Editar etapa',
+    fields: [
+      { k: 'tipo', label: 'Tipo', type: 'chips', opts: TIPOS, value: l.tipo },
+      { k: 'titulo', label: 'Nome da etapa', req: true, value: l.titulo, ph: 'Ex.: Voo até Recife' },
+      { k: 'de', label: 'Saída (de onde)', value: l.de },
+      { k: 'para', label: 'Destino / local', value: l.para },
+      { k: 'data', label: 'Data', type: 'date', value: l.data },
+      { k: 'hora', label: 'Horário', type: 'time', value: l.hora },
+      { k: 'cia', label: 'Companhia / hotel', value: l.cia, ph: 'Ex.: LATAM, Hotel X' },
+      { k: 'codigo', label: 'Localizador / código', value: l.codigo },
+      { k: 'obs', label: 'Observações', type: 'area', value: l.obs }
+    ],
+    onSave: v => {
+      if (nova) S.legs.push({ id: uid(), ord: S.legs.length, ...v, t: now() });
+      else Object.assign(l, v, { t: now() });
+      save(); render();
+    },
+    onDelete: nova ? null : () => { l.del = true; touch(l); save(); render(); }
+  });
+}
+
+/* ----- dinheiro ----- */
+function viewMoney() {
+  const c = calc();
+  const usado = c.total ? pct(c.spent / c.total * 100) : 0;
+  const cats = spentByCat(), totalGasto = c.spent || 1;
+  let list = live(S.exp).slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.t || 0) - (a.t || 0));
+  if (ui.mf !== 'all') list = list.filter(x => x.por === ui.mf);
+  if (ui.mc) list = list.filter(x => x.cat === ui.mc);
+
+  let acerto;
+  if (Math.abs(c.acerto) < 0.005) acerto = `<div class="acc"><div class="ic">🤝</div><div><b>Estamos quites</b><div class="muted" style="font-size:.85rem">Nada a acertar entre vocês.</div></div></div>`;
+  else {
+    const dev = c.acerto > 0 ? 'Júlia' : 'Igor', rec = c.acerto > 0 ? 'Igor' : 'Júlia';
+    acerto = `<div class="acc"><div class="ic">🤝</div><div><b>${dev} deve ${money(Math.abs(c.acerto))} ao ${rec}</b><div class="muted" style="font-size:.85rem">Considerando o que foi dividido entre os dois.</div></div></div>`;
+  }
+
+  let porDia = '';
+  if (ui.mv === 'dia') {
+    const m = {};
+    live(S.exp).filter(x => x.tipo === 'out').forEach(x => { m[x.data || ''] = (m[x.data || ''] || 0) + (Number(x.valor) || 0); });
+    const arr = Object.entries(m).sort((a, b) => b[0].localeCompare(a[0]));
+    porDia = arr.length ? arr.map(([d, v]) => `<div class="bar-row"><div class="t"><span>${d ? fmtD(d) : 'Sem data'}</span><b>${money(v)}</b></div><div class="track"><div class="fill" style="width:${pct(v / Math.max(...arr.map(a => a[1])) * 100)}%"></div></div></div>`).join('') : '<div class="empty">Ainda sem gastos.</div>';
+  }
+  const porCat = cats.length ? cats.map(([k, v]) => `<div class="bar-row"><div class="t"><span>${CAT[k]?.emoji || '✨'} ${esc(CAT[k]?.nome || k)}</span><b>${money(v)} <small class="muted">${pct(v / totalGasto * 100)}%</small></b></div><div class="track"><div class="fill" style="width:${pct(v / totalGasto * 100)}%"></div></div></div>`).join('') : '<div class="empty">Ainda sem gastos.</div>';
+
+  // lista agrupada por dia
+  let rows = '', last = null;
+  list.forEach(x => {
+    if (x.data !== last) {
+      last = x.data;
+      const tot = list.filter(y => y.data === x.data && y.tipo === 'out').reduce((s, y) => s + (Number(y.valor) || 0), 0);
+      rows += `<div class="dayh"><span>${x.data ? fmtD(x.data) : 'Sem data'}</span><span>${tot ? 'gasto ' + money(tot) : ''}</span></div>`;
+    }
+    const cat = x.tipo === 'in' ? { emoji: '💵', nome: 'Entrada' } : (CAT[x.cat] || { emoji: '✨', nome: 'Outros' });
+    rows += `<div class="row" data-act="exp-edit" data-id="${x.id}"><div class="ic">${cat.emoji}</div>
+      <div class="rb"><b>${esc(x.titulo)}</b><small>${esc(cat.nome)} · ${x.tipo === 'in' ? 'recebeu ' + esc(x.por) : esc(x.por) + ' pagou'}${x.tipo === 'out' && x.para !== 'ambos' ? ' · pra ' + esc(x.para) : ''}${x.forma ? ' · ' + esc(x.forma) : ''}</small></div>
+      <div class="amt ${x.tipo}">${x.tipo === 'in' ? '+' : '−'} ${money(x.valor)}</div></div>`;
+  });
+
+  return `
+  <div class="card">
+    <div class="lbl">Ainda temos</div>
+    <div class="big ${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</div>
+    <div class="track"><div class="fill ${usado >= 100 ? 'over' : ''}" style="width:${usado}%"></div></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><div class="lbl">Levamos${c.income ? ' + entradas' : ''}</div><b>${money(c.total)}</b></div>
+      <div><div class="lbl">Gastamos</div><b>${money(c.spent)}</b> <small class="muted">${usado}%</small></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-bottom:14px">
+    ${P.map(p => `<div class="mini"><div class="lbl">${p === 'Igor' ? '🧭' : '🌸'} ${p}</div><b class="${c.per[p].saldo < 0 ? 'neg' : ''}">${money(c.per[p].saldo)}</b><small>levou ${money(c.per[p].carry)}<br>pagou ${money(c.per[p].spent)}</small></div>`).join('')}
+  </div>
+  <div class="btns" style="margin-bottom:6px"><button class="btn primary" data-act="exp-new" data-t="out">− Registrar gasto</button><button class="btn" data-act="exp-new" data-t="in">+ Entrada</button></div>
+
+  <h2 class="sec">Para onde foi o dinheiro</h2>
+  <div class="seg"><button data-act="mv" data-v="cat" class="${ui.mv === 'cat' ? 'on' : ''}">Por categoria</button><button data-act="mv" data-v="dia" class="${ui.mv === 'dia' ? 'on' : ''}">Por dia</button></div>
+  <div class="card">${ui.mv === 'cat' ? porCat : porDia}</div>
+
+  <h2 class="sec">Acerto de contas</h2>
+  <div class="card">${acerto}</div>
+
+  <h2 class="sec">Lançamentos <small>${live(S.exp).length}</small></h2>
+  <div class="chips">
+    ${['all', ...P].map(p => `<button data-act="mf" data-v="${p}" class="${ui.mf === p ? 'on' : ''}">${p === 'all' ? 'Todos' : p}</button>`).join('')}
+    ${CATS.map(c => `<button data-act="mc" data-v="${c[0]}" class="${ui.mc === c[0] ? 'on' : ''}">${c[2]} ${c[1]}</button>`).join('')}
+  </div>
+  <div class="card" style="padding:6px 14px">${rows || '<div class="empty">Nenhum lançamento ainda.<br>Toque em “Registrar gasto”.</div>'}</div>`;
+}
+function expForm(x, tipo, pre) {
+  const nova = !x;
+  x = x || { tipo: tipo || 'out', titulo: '', valor: 0, cat: 'comida', por: S.me || 'Igor', para: 'ambos', forma: 'Dinheiro', data: todayISO(), obs: '', ...(pre || {}) };
+  openSheet({
+    title: nova ? (x.tipo === 'in' ? 'Nova entrada' : 'Registrar gasto') : 'Editar lançamento',
+    fields: [
+      { k: 'tipo', label: 'Tipo', type: 'seg', opts: [['out', 'Saída (gasto)'], ['in', 'Entrada (receita)']], value: x.tipo },
+      { k: 'valor', label: 'Valor (R$)', type: 'money', req: true, value: moneyIn(x.valor) },
+      { k: 'titulo', label: 'Descrição', req: true, value: x.titulo, ph: 'Ex.: Almoço na praia' },
+      { k: 'cat', label: 'Categoria', type: 'chips', opts: CATS.map(c => [c[0], c[2] + ' ' + c[1]]), value: x.cat, only: ['tipo', 'out'] },
+      { k: 'por', label: x.tipo === 'in' ? 'Quem recebeu' : 'Quem pagou', type: 'seg', opts: P.map(p => [p, p]), value: x.por },
+      { k: 'para', label: 'Foi pra quem?', type: 'seg', opts: [['ambos', 'Os dois'], ['Igor', 'Só Igor'], ['Júlia', 'Só Júlia']], value: x.para, only: ['tipo', 'out'] },
+      { k: 'forma', label: 'Forma de pagamento', type: 'chips', opts: FORMAS.map(f => [f, f]), value: x.forma, only: ['tipo', 'out'] },
+      { k: 'data', label: 'Data', type: 'date', value: x.data },
+      { k: 'obs', label: 'Observação', type: 'area', value: x.obs }
+    ],
+    onSave: v => {
+      const o = { ...v, valor: parseMoney(v.valor) };
+      if (o.tipo === 'in') { o.cat = 'entrada'; o.para = 'ambos'; o.forma = ''; }
+      if (nova) S.exp.push({ id: uid(), ...o, t: now() }); else Object.assign(x, o, { t: now() });
+      save(); render(); toast(nova ? 'Lançado ✔' : 'Atualizado ✔');
+    },
+    onDelete: nova ? null : () => { x.del = true; touch(x); save(); render(); }
+  });
+}
+
+/* ----- roteiro ----- */
+function viewTrip() {
+  const days = daysSorted();
+  if (!days.length) return `<div class="empty">Nenhum dia ainda.</div><button class="btn ghost" data-act="day-new">+ Adicionar dia</button>`;
+  if (!ui.day || !days.find(d => d.id === ui.day)) ui.day = days[0].id;
+  const d = days.find(x => x.id === ui.day), items = itemsOf(d);
+  const prev = items.reduce((s, i) => s + (Number(i.custo) || 0), 0);
+  const done = items.filter(i => i.done).length;
+  return `
+  <div class="days">${days.map(x => `<button data-act="day-sel" data-id="${x.id}" class="${x.id === ui.day ? 'on' : ''}"><b>Dia ${x.n}</b><small>${x.data ? fmtS(x.data) : '—'}</small></button>`).join('')}
+    <button class="add" data-act="day-new">+ Dia</button></div>
+  <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+    <div><h2 style="font-size:1.3rem">${esc(d.titulo || 'Dia ' + d.n)}</h2>
+    <div class="muted" style="font-size:.85rem;margin-top:3px">${d.data ? fmtD(d.data) + ' · ' : ''}${done}/${items.length} feitos${prev ? ' · previsto ' + money(prev) : ''}</div></div>
+    <button class="btn sm" data-act="day-edit" data-id="${d.id}">Editar dia</button></div></div>
+  ${items.map((i, idx) => itHtml(i, idx, items.length)).join('') || '<div class="empty">Dia livre. Adicione o primeiro item.</div>'}
+  <button class="btn ghost" data-act="it-new">+ Adicionar item</button>`;
+}
+function itHtml(i, idx, n) {
+  const c = CAT[i.cat];
+  return `<article class="it ${i.done ? 'done' : ''}"><button class="ck" data-act="it-toggle" data-id="${i.id}">${i.done ? '✓' : ''}</button><div class="it-b">
+    <div class="it-t">${esc(i.titulo)}</div>
+    <div class="it-m">${i.hora ? `<span class="badge a">🕒 ${esc(i.hora)}</span>` : ''}${c ? `<span class="badge">${c.emoji} ${esc(c.nome)}</span>` : ''}${i.custo ? `<span class="badge">previsto ${money(i.custo)}</span>` : ''}</div>
+    ${i.local ? `<p>📍 ${esc(i.local)}</p>` : ''}${i.obs ? `<p>${esc(i.obs)}</p>` : ''}
+    <div class="it-a">
+      ${i.local ? `<a class="btn" href="${mapsUrl(i.local)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(i.local)}" target="_blank" rel="noopener">Uber</a>` : ''}
+      <button class="btn" data-act="it-exp" data-id="${i.id}">💸 Gasto</button>
+      <button class="btn" data-act="it-edit" data-id="${i.id}">Editar</button>
+      ${idx > 0 ? `<button class="btn" data-act="it-up" data-id="${i.id}">↑</button>` : ''}${idx < n - 1 ? `<button class="btn" data-act="it-down" data-id="${i.id}">↓</button>` : ''}
+    </div></div></article>`;
+}
+const curDay = () => daysSorted().find(d => d.id === ui.day);
+function findItem(id) { for (const d of S.days) { const i = (d.itens || []).find(x => x.id === id); if (i) return { d, i }; } return null; }
+function itForm(it) {
+  const nova = !it, d = curDay();
+  it = it || { titulo: '', hora: '', local: '', cat: 'passeio', custo: 0, obs: '' };
+  openSheet({
+    title: nova ? 'Novo item' : 'Editar item',
+    fields: [
+      { k: 'titulo', label: 'O que vamos fazer', req: true, value: it.titulo },
+      { k: 'hora', label: 'Horário', value: it.hora, ph: 'Ex.: 09:00 ou Manhã' },
+      { k: 'local', label: 'Endereço / local', value: it.local, ph: 'Para abrir no Maps e no Uber' },
+      { k: 'cat', label: 'Categoria', type: 'chips', opts: CATS.map(c => [c[0], c[2] + ' ' + c[1]]), value: it.cat },
+      { k: 'custo', label: 'Valor previsto (R$)', type: 'money', value: moneyIn(it.custo) },
+      { k: 'obs', label: 'Observação', type: 'area', value: it.obs }
+    ],
+    onSave: v => {
+      const o = { ...v, custo: parseMoney(v.custo) };
+      if (nova) { d.itens.push({ id: uid(), ord: d.itens.length, done: false, ...o, t: now() }); }
+      else Object.assign(it, o, { t: now() });
+      touch(d); save(); render();
+    },
+    onDelete: nova ? null : () => { it.del = true; touch(it); touch(d); save(); render(); }
+  });
+}
+function dayForm(d) {
+  const nova = !d;
+  openSheet({
+    title: nova ? 'Novo dia' : 'Editar dia',
+    fields: [
+      { k: 'titulo', label: 'Título do dia', value: d ? d.titulo : '', ph: 'Ex.: Praia de Tambaú' },
+      { k: 'data', label: 'Data', type: 'date', value: d ? d.data : '' }
+    ],
+    onSave: v => {
+      if (nova) { const n = Math.max(0, ...S.days.map(x => x.n)) + 1; const nd = { id: uid(), n, t: now(), ...v, itens: [] }; S.days.push(nd); ui.day = nd.id; }
+      else Object.assign(d, v, { t: now() });
+      save(); render();
+    },
+    onDelete: nova ? null : () => { d.del = true; touch(d); ui.day = null; save(); render(); }
+  });
+}
+
+/* ----- mala e reservas ----- */
+function viewBag() {
+  const seg = `<div class="seg"><button data-act="bag" data-v="mala" class="${ui.bag === 'mala' ? 'on' : ''}">🧳 Mala</button><button data-act="bag" data-v="res" class="${ui.bag === 'res' ? 'on' : ''}">🎟️ Reservas</button></div>`;
+  if (ui.bag === 'res') {
+    const r = live(S.res);
+    return seg + (r.map(x => `<article class="card res"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${esc(x.titulo)}</h3><button class="btn sm" data-act="res-edit" data-id="${x.id}">Editar</button></div>
+      ${x.codigo ? `<div class="code">${esc(x.codigo)}</div><button class="copy" data-act="copy" data-v="${esc(x.codigo)}">Copiar código ⧉</button>` : ''}
+      ${(x.data || x.hora) ? `<div style="margin-top:8px;color:var(--amber)">${x.data ? fmtD(x.data) : ''}${x.hora ? ' · ' + esc(x.hora) : ''}</div>` : ''}
+      ${x.end ? `<p class="muted" style="margin:6px 0 0">📍 ${esc(x.end)}</p><div class="it-a"><a class="btn" href="${mapsUrl(x.end)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(x.end)}" target="_blank" rel="noopener">Uber</a></div>` : ''}
+      ${x.obs ? `<p class="muted" style="margin:8px 0 0">${esc(x.obs)}</p>` : ''}</article>`).join('') || `<div class="empty">Guarde aqui códigos de reserva, hotel e passagens.<br>Tudo fica disponível offline.</div>`)
+      + `<button class="btn ghost" data-act="res-new">+ Nova reserva</button>`;
+  }
+  const items = live(S.pack), done = items.filter(i => i.on).length, p = items.length ? pct(done / items.length * 100) : 0;
+  const groups = PACKCATS.map(c => [c, items.filter(i => i.cat === c).sort((a, b) => a.ord - b.ord)]).filter(g => g[1].length);
+  return seg + `<div class="card"><div style="display:flex;justify-content:space-between"><b>Checklist da mala</b><span class="muted">${done}/${items.length} · ${p}%</span></div><div class="track"><div class="fill" style="width:${p}%"></div></div></div>`
+    + groups.map(([c, arr]) => `<h2 class="sec">${esc(c)}</h2><div class="card" style="padding:4px 14px">${arr.map(i => `<div class="pk ${i.on ? 'on' : ''}"><button class="ck ${i.on ? 'on' : ''}" data-act="pk-toggle" data-id="${i.id}">${i.on ? '✓' : ''}</button><span class="pk-l">${esc(i.label)}</span><button class="x" data-act="pk-del" data-id="${i.id}" aria-label="Remover">✕</button></div>`).join('')}</div>`).join('')
+    + `<h2 class="sec">Adicionar item</h2><div class="card"><div class="add-row"><input id="pk-l" placeholder="Ex.: Biquíni"><button class="btn primary" data-act="pk-add">Adicionar</button></div>
+    <div class="fld" style="margin:10px 0 0"><select id="pk-c">${PACKCATS.map(c => `<option>${c}</option>`).join('')}</select></div></div>
+    <button class="btn ghost" data-act="pk-reset">Recolocar itens básicos que faltam</button>`;
+}
+function resForm(r) {
+  const nova = !r;
+  r = r || { titulo: '', codigo: '', data: '', hora: '', end: '', obs: '' };
+  openSheet({
+    title: nova ? 'Nova reserva' : 'Editar reserva',
+    fields: [
+      { k: 'titulo', label: 'Título', req: true, value: r.titulo, ph: 'Ex.: Hotel em João Pessoa' },
+      { k: 'codigo', label: 'Código da reserva', value: r.codigo },
+      { k: 'data', label: 'Data', type: 'date', value: r.data },
+      { k: 'hora', label: 'Horário', type: 'time', value: r.hora },
+      { k: 'end', label: 'Endereço', value: r.end },
+      { k: 'obs', label: 'Observações', type: 'area', value: r.obs }
+    ],
+    onSave: v => { if (nova) S.res.push({ id: uid(), ...v, t: now() }); else Object.assign(r, v, { t: now() }); save(); render(); },
+    onDelete: nova ? null : () => { r.del = true; touch(r); save(); render(); }
+  });
+}
+
+/* ----- ajustes ----- */
+function openSettings() {
+  const el = $('#sheet'); el.hidden = false;
+  el.innerHTML = `<div class="sh-bg" data-sh="close"></div><div class="sh-p" id="st">
+  <div class="sh-h"><b>Ajustes</b><button type="button" data-sh="close">✕</button></div>
+
+  <div class="sh-sec">Quem está usando</div>
+  <div class="chips" style="margin:0 0 4px;padding:0"><button data-act="me" data-p="Igor" class="${S.me === 'Igor' ? 'on' : ''}">🧭 Igor</button><button data-act="me" data-p="Júlia" class="${S.me === 'Júlia' ? 'on' : ''}">🌸 Júlia</button></div>
+
+  <div class="sh-sec">Dinheiro que cada um leva</div>
+  <div class="fld two"><div><label>Igor</label><input id="st-i" inputmode="decimal" value="${moneyIn(S.carry.Igor)}"></div><div><label>Júlia</label><input id="st-j" inputmode="decimal" value="${moneyIn(S.carry['Júlia'])}"></div></div>
+
+  <div class="sh-sec">A viagem</div>
+  <div class="fld"><label>Origem</label><input id="st-o" value="${esc(S.trip.origem)}"></div>
+  <div class="fld"><label>Destino</label><input id="st-d" value="${esc(S.trip.destino)}"></div>
+  <button class="btn primary" style="width:100%" data-act="st-save">Salvar ajustes</button>
+
+  <div class="sh-sec">Sincronizar os dois celulares</div>
+  <p class="sh-note">Gere um código neste celular, mande pelo WhatsApp e cole no outro. Os dados se juntam sem apagar nada de ninguém.</p>
+  <div class="btns"><button class="btn" data-act="sync-copy">Copiar meu código</button><button class="btn" data-act="sync-paste">Colar código</button></div>
+  <div class="fld" id="sync-box" hidden style="margin-top:10px"><textarea id="sync-t" placeholder="Cole o código aqui (começa com NV1.)"></textarea><button class="btn primary" style="width:100%;margin-top:8px" data-act="sync-go">Juntar dados</button></div>
+
+  <div class="sh-sec">Outros</div>
+  <div class="btns"><button class="btn" data-act="intro">Rever a abertura</button><button class="btn danger" data-act="reset">Zerar tudo</button></div>
+  <p class="sh-note" style="margin-top:14px">Para instalar: no iPhone, abra no Safari → Compartilhar → “Adicionar à Tela de Início”. No Android, menu do Chrome → “Instalar app”.</p>
+  </div>`;
+}
+
+/* =====================================================
+   EVENTOS
+   ===================================================== */
+document.addEventListener('click', ev => {
+  const sh = ev.target.closest('[data-sh="close"]');
+  if (sh) { closeSheet(); return; }
+  const tab = ev.target.closest('#nav button[data-tab]');
+  if (tab) { ui.tab = tab.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const a = ev.target.closest('[data-act]');
+  if (!a) return;
+  const id = a.dataset.id, act = a.dataset.act;
+  const go = fn => { fn(); save(); render(); };
+
+  switch (act) {
+    case 'settings': openSettings(); break;
+    case 'go-money': ui.tab = 'money'; render(); window.scrollTo(0, 0); break;
+    case 'go-trip': ui.tab = 'trip'; render(); window.scrollTo(0, 0); break;
+    case 'copy': navigator.clipboard?.writeText(a.dataset.v).then(() => toast('Copiado ✔')).catch(() => toast('Não consegui copiar')); break;
+    case 'setup-next': {
+      S.carry['Igor'] = parseMoney($('#su-i').value); S.carry['Júlia'] = parseMoney($('#su-j').value); touch(S.carry);
+      ui.step = 2; save(); render(); break;
+    }
+    case 'who': S.me = a.dataset.p; S.setup = true; save(); render(); break;
+    case 'me': S.me = a.dataset.p; save(); openSettings(); render(); break;
+    case 'st-save':
+      S.carry['Igor'] = parseMoney($('#st-i').value); S.carry['Júlia'] = parseMoney($('#st-j').value); touch(S.carry);
+      S.trip.origem = $('#st-o').value.trim(); S.trip.destino = $('#st-d').value.trim() || 'João Pessoa'; touch(S.trip);
+      save(); closeSheet(); render(); toast('Salvo ✔'); break;
+    case 'sync-copy': {
+      const c = exportCode();
+      if (navigator.share) navigator.share({ title: 'Nossa Viagem', text: c }).catch(() => { });
+      else navigator.clipboard?.writeText(c).then(() => toast('Código copiado ✔'));
+      if (!navigator.share) break; break;
+    }
+    case 'sync-paste': $('#sync-box').hidden = false; break;
+    case 'sync-go':
+      try { importCode($('#sync-t').value); closeSheet(); render(); toast('Dados juntados ✔'); } catch (e) { toast('Código inválido'); }
+      break;
+    case 'intro': closeSheet(); runIntro(); break;
+    case 'reset': if (confirm('Apagar TUDO deste celular e começar do zero?')) { localStorage.removeItem(KEY); S = seed(); ui.step = 1; closeSheet(); render(); } break;
+
+    case 'leg-new': legForm(); break;
+    case 'leg-edit': legForm(S.legs.find(l => l.id === id)); break;
+
+    case 'mv': ui.mv = a.dataset.v; render(); break;
+    case 'mf': ui.mf = a.dataset.v; render(); break;
+    case 'mc': ui.mc = ui.mc === a.dataset.v ? null : a.dataset.v; render(); break;
+    case 'exp-new': expForm(null, a.dataset.t); break;
+    case 'exp-edit': expForm(S.exp.find(x => x.id === id)); break;
+
+    case 'day-sel': ui.day = id; render(); break;
+    case 'day-new': dayForm(); break;
+    case 'day-edit': dayForm(S.days.find(d => d.id === id)); break;
+    case 'it-new': itForm(); break;
+    case 'it-edit': itForm(findItem(id).i); break;
+    case 'it-toggle': go(() => { const f = findItem(id); f.i.done = !f.i.done; touch(f.i); touch(f.d); }); break;
+    case 'it-exp': { const f = findItem(id); expForm(null, 'out', { titulo: f.i.titulo, valor: f.i.custo || 0, cat: f.i.cat || 'outros' }); break; }
+    case 'it-up': case 'it-down': go(() => {
+      const f = findItem(id), arr = itemsOf(f.d), i = arr.findIndex(x => x.id === id), j = act === 'it-up' ? i - 1 : i + 1;
+      if (j < 0 || j >= arr.length) return;
+      arr.splice(j, 0, arr.splice(i, 1)[0]); arr.forEach((x, k) => { x.ord = k; touch(x); }); touch(f.d);
+    }); break;
+
+    case 'bag': ui.bag = a.dataset.v; render(); break;
+    case 'pk-toggle': go(() => { const p = S.pack.find(x => x.id === id); p.on = !p.on; touch(p); }); break;
+    case 'pk-del': go(() => { const p = S.pack.find(x => x.id === id); p.del = true; touch(p); }); break;
+    case 'pk-add': {
+      const l = $('#pk-l').value.trim(); if (!l) { toast('Escreva o item'); break; }
+      go(() => S.pack.push({ id: uid(), t: now(), ord: S.pack.length, cat: $('#pk-c').value, label: l, on: false })); break;
+    }
+    case 'pk-reset': go(() => {
+      const have = new Set(live(S.pack).map(x => x.label));
+      window.SEED.pack.forEach(([cat, label]) => { if (!have.has(label)) S.pack.push({ id: uid(), t: now(), ord: S.pack.length, cat, label, on: false }); });
+    }); toast('Lista atualizada'); break;
+    case 'res-new': resForm(); break;
+    case 'res-edit': resForm(S.res.find(r => r.id === id)); break;
+  }
+});
+
+/* =====================================================
+   ABERTURA DE CINEMA
+   ===================================================== */
+let introTimers = [], raf = 0;
+function runIntro() {
+  const el = $('#intro'); if (!el) return;
+  introTimers.forEach(clearTimeout); introTimers = [];
+  el.className = ''; el.hidden = false; el.style.display = ''; el.setAttribute('aria-hidden', 'false');
+  void el.offsetWidth;
+  const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
+  at(80, () => el.classList.add('go'));
+  at(1300, () => el.classList.add('open'));
+  at(3200, () => el.classList.add('t1'));
+  at(4400, () => el.classList.add('t2'));
+  at(6200, () => el.classList.add('t3'));
+  at(7600, () => el.classList.add('tap'));
+  at(13500, finish);
+  startFire();
+  let ready = false; at(900, () => { ready = true; });
+  const skip = () => { if (ready) finish(); };
+  el.onclick = skip;
+  el.querySelector('.in-skip').onclick = ev => { ev.stopPropagation(); finish(); };
+  function finish() {
+    introTimers.forEach(clearTimeout); introTimers = [];
+    try { sessionStorage.setItem('nv_intro', '1'); } catch (e) { }
+    el.classList.add('out');
+    $('#app').hidden = false; render();
+    setTimeout(() => { el.style.display = 'none'; el.setAttribute('aria-hidden', 'true'); cancelAnimationFrame(raf); }, 1000);
+  }
+}
+function startFire() {
+  const cv = $('#fire'), ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const size = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+  size();
+  const N = 70, ps = [];
+  const mk = (init) => ({ x: Math.random() * cv.width, y: init ? Math.random() * cv.height : cv.height + 10, r: (Math.random() * 2 + 0.8) * dpr, vy: -(Math.random() * 0.25 + 0.08) * dpr, ph: Math.random() * 6.28, sp: Math.random() * 0.02 + 0.008, a: Math.random() * 0.5 + 0.3 });
+  for (let i = 0; i < N; i++) ps.push(mk(true));
+  cancelAnimationFrame(raf);
+  const loop = () => {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ps.forEach(p => {
+      p.ph += p.sp; p.y += p.vy; p.x += Math.sin(p.ph) * 0.35 * dpr;
+      if (p.y < -10) Object.assign(p, mk(false));
+      const al = p.a * (0.55 + 0.45 * Math.sin(p.ph * 3));
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      g.addColorStop(0, `rgba(255,232,160,${al})`); g.addColorStop(1, 'rgba(255,200,100,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.283); ctx.fill();
+    });
+    raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+/* ---------- início ---------- */
+function boot() {
+  let seen = false; try { seen = sessionStorage.getItem('nv_intro') === '1'; } catch (e) { }
+  if (seen) { $('#intro').style.display = 'none'; $('#app').hidden = false; render(); }
+  else runIntro();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+}
+boot();
+})();

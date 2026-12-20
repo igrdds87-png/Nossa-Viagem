@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nossa Viagem · João Pessoa</title>
+<meta name="theme-color" content="#0F1233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nossa Viagem">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Abertura de cinema -->
+<div id="intro" aria-hidden="true">
+  <div class="in-stage">
+    <div class="in-img"></div>
+    <i class="glow g1"></i><i class="glow g2"></i>
+    <i class="glow s1"></i><i class="glow s2"></i><i class="glow s3"></i>
+  </div>
+  <canvas id="fire"></canvas>
+  <div class="bar top"></div><div class="bar bottom"></div>
+  <div class="in-title">
+    <span class="t1">Nossa viagem</span>
+    <span class="t2">João Pessoa</span>
+    <span class="t3">Igor &amp; Júlia</span>
+  </div>
+  <div class="in-tap">toque para começar</div>
+  <button class="in-skip" type="button">Pular</button>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div><small id="hello"></small><b>Nossa viagem</b></div>
+    <button class="icon" data-act="settings" aria-label="Ajustes">⚙︎</button>
+  </header>
+  <main id="view"></main>
+  <nav class="nav" id="nav">
+    <button data-tab="home"><i>🏮</i><span>Início</span></button>
+    <button data-tab="money"><i>💰</i><span>Dinheiro</span></button>
+    <button data-tab="trip"><i>🗺️</i><span>Roteiro</span></button>
+    <button data-tab="bag"><i>🧳</i><span>Mala</span></button>
+  </nav>
+</div>
+
+<div id="sheet" hidden></div>
+<div id="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
