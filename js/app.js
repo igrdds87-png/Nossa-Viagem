@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '13';
+const VERSION = '14';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -657,40 +657,63 @@ document.addEventListener('click', ev => {
    MUSIQUINHA (sintetizada na hora: baião/xote instrumental)
    ===================================================== */
 const Music = (() => {
-  let ctx, master, timer, step = 0, next = 0, on = false;
-  const E = 60 / 104 / 2, mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  const MEL = [[74,0,71,74,79,0,76,74],[72,0,69,72,77,0,76,72],[76,0,72,76,79,0,76,72],[74,0,71,67,69,71,74,0],
-               [71,74,76,0,79,0,76,74],[72,76,77,0,76,72,69,0],[72,0,76,79,76,0,72,76],[74,0,71,69,67,0,0,0]];
-  const CH = [[55,59,62],[53,57,60],[52,55,60],[55,59,62],[55,59,62],[53,57,60],[52,55,60],[55,59,62]];
-  const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
-  function acc(m, t, d, v) {
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
-    const g = ctx.createGain(); env(g, t, 0.04, d, v);
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.2; lg.gain.value = 9; lfo.connect(lg);
-    [-7, 7].forEach(c => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.detune.value = c; lg.connect(o.detune); o.connect(lp); o.start(t); o.stop(t + d + 0.05); });
-    lfo.start(t); lfo.stop(t + d + 0.05); lp.connect(g); g.connect(master);
+  let ctx, master, noise, timer, step = 0, next = 0, on = false;
+  /* baião em Sol mixolídio (com o 4º grau elevado, "escala nordestina"), trio sanfona + zabumba + triângulo, 108 bpm, compasso 2/4 em semicolcheias */
+  const S = 60 / 108 / 4, mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = [[55, 59, 62], [55, 59, 62], [53, 57, 60], [55, 59, 62], [55, 59, 62], [52, 55, 60], [50, 54, 57], [55, 59, 62]];
+  const ROOT = [43, 43, 41, 43, 43, 48, 50, 43], FIFTH = [50, 50, 48, 50, 50, 43, 45, 50];
+  const MEL1 = [[[0, 74, 2], [2, 71, 2], [4, 67, 1], [5, 71, 1], [6, 74, 2]], [[0, 79, 3], [3, 76, 1], [4, 74, 2], [6, 71, 2]], [[0, 72, 2], [2, 69, 2], [4, 77, 2], [6, 76, 1], [7, 72, 1]], [[0, 74, 2], [2, 71, 1], [3, 69, 1], [4, 71, 2], [6, 67, 2]],
+    [[0, 79, 2], [2, 76, 2], [4, 74, 1], [5, 76, 1], [6, 79, 2]], [[0, 76, 2], [2, 72, 2], [4, 79, 1], [5, 76, 1], [6, 72, 2]], [[0, 74, 1], [1, 73, 1], [2, 74, 2], [4, 78, 2], [6, 76, 1], [7, 74, 1]], [[0, 71, 2], [2, 67, 2], [4, 67, 3]]];
+  const MEL2 = [[[0, 79, 2], [2, 76, 1], [3, 74, 1], [4, 76, 2], [6, 79, 2]], [[0, 81, 2], [2, 79, 2], [4, 76, 2], [6, 74, 2]], [[0, 77, 2], [2, 76, 1], [3, 77, 1], [4, 81, 2], [6, 77, 2]], [[0, 79, 3], [3, 74, 1], [4, 71, 2], [6, 74, 2]],
+    [[0, 76, 1], [1, 74, 1], [2, 71, 2], [4, 74, 2], [6, 76, 2]], [[0, 79, 2], [2, 76, 2], [4, 72, 2], [6, 76, 2]], [[0, 74, 2], [2, 78, 2], [4, 81, 2], [6, 78, 2]], [[0, 79, 3], [3, 74, 1], [4, 67, 4]]];
+  const PC = [7, 9, 11, 0, 2, 4, 5];
+  const third = n => { const k = PC.indexOf(n % 12); if (k < 0) return 0; const t = PC[(k + 5) % 7]; let m = n - 1; while (m % 12 !== t) m--; return m; };
+  const sust = (g, t, d, v, a = 0.035) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v * 0.85, t + Math.max(a + 0.01, d - 0.07)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  const decay = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  function reed(m, t, d, v, bright) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = bright || 3000; lp.Q.value = 0.8;
+    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 6; pk.Q.value = 1.1;
+    const g = ctx.createGain(); sust(g, t, d, v);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.4; lg.gain.value = 8; lfo.connect(lg);
+    [[-13, 'sawtooth'], [0, 'square'], [13, 'sawtooth']].forEach(([c, w], k) => { const o = ctx.createOscillator(); o.type = w; o.frequency.value = mf(m); o.detune.value = c; lg.connect(o.detune);
+      const og = ctx.createGain(); og.gain.value = w === 'square' ? 0.45 : 0.7; o.connect(og); og.connect(lp); o.start(t); o.stop(t + d + 0.05); });
+    lfo.start(t + 0.12); lfo.stop(t + d + 0.05); lp.connect(pk); pk.connect(g); g.connect(master);
   }
-  function thump(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.16); env(g, t, 0.005, 0.22, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.25); }
-  function tri(t, v) { const g = ctx.createGain(); env(g, t, 0.002, 0.14, v); g.connect(master); [4100, 6150, 8300].forEach((f, k) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 0.16); }); }
-  function stab(ms, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; const g = ctx.createGain(); env(g, t, 0.01, 0.22, v); ms.forEach(m => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m + 12); o.connect(lp); o.start(t); o.stop(t + 0.25); }); lp.connect(g); g.connect(master); }
-  function bass(m, t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mf(m - 12); env(g, t, 0.01, 0.4, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.45); }
+  function fife(m, t, d, v) { const g = ctx.createGain(); sust(g, t, d, v, 0.06); const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = mf(m + 12); const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = mf(m + 12); const g2 = ctx.createGain(); g2.gain.value = 0.25;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5; lg.gain.value = 10; lfo.connect(lg); lg.connect(o.detune); o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + d + 0.05); }); }
+  function grave(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.18); decay(g, t, 0.004, 0.3, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.32); }
+  function agudo(t, v) { const s = ctx.createBufferSource(); s.buffer = noise; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 0.9; const g = ctx.createGain(); decay(g, t, 0.002, 0.09, v); s.connect(bp); bp.connect(g); g.connect(master); s.start(t); s.stop(t + 0.1);
+    const o = ctx.createOscillator(), g2 = ctx.createGain(); o.frequency.value = 230; decay(g2, t, 0.002, 0.07, v * 0.6); o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 0.08); }
+  function tri(t, v, open) { const g = ctx.createGain(); decay(g, t, 0.002, open ? 0.5 : 0.06, v); g.connect(master); [3520, 5230, 7340, 9130].forEach((f, k) => { const o = ctx.createOscillator(); o.frequency.value = f; const og = ctx.createGain(); og.gain.value = [1, 0.7, 0.45, 0.3][k]; o.connect(og); og.connect(g); o.start(t); o.stop(t + (open ? 0.52 : 0.08)); }); }
+  function chord(ms, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; const g = ctx.createGain(); decay(g, t, 0.012, 0.2, v); ms.forEach(m => { [-9, 9].forEach(c => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m + 12); o.detune.value = c; o.connect(lp); o.start(t); o.stop(t + 0.22); }); }); lp.connect(g); g.connect(master); }
+  function bass(m, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; const g = ctx.createGain(); decay(g, t, 0.01, 0.34, v); const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + 0.36); }
   function sched(s, t) {
-    const bar = Math.floor(s / 8) % 8, i = s % 8, ch = CH[bar], n = MEL[bar][i];
-    if (i === 0) { thump(t, 0.9); bass(ch[0], t, 0.5); }
-    if (i === 3) thump(t, 0.5);
-    if (i === 4) { thump(t, 0.7); bass(ch[0] === 55 ? 55 : ch[0], t, 0.35); }
-    tri(t, i % 2 ? 0.1 : 0.05);
-    if (i === 1 || i === 3 || i === 5 || i === 7) stab(ch, t, 0.07);
-    if (n) acc(n, t, E * 1.9, 0.16);
+    const bar = Math.floor(s / 8) % 16, i = s % 8, b8 = bar % 8, second = bar >= 8, ch = CH[b8];
+    // zabumba: grave no tempo, agudo na síncope
+    if (i === 0) grave(t, 0.95); if (i === 3) agudo(t, 0.5); if (i === 4) grave(t, 0.7); if (i === 6) agudo(t, 0.55); if (i === 7) agudo(t, 0.28);
+    // triângulo: fechado no tempo, aberto no contratempo
+    if (i === 0 || i === 4) tri(t, 0.07, false); if (i === 2 || i === 6) tri(t, 0.11, true); if (i === 3 || i === 7) tri(t, 0.04, false);
+    // baixos e acordes da sanfona (mão esquerda)
+    if (i === 0) bass(ROOT[b8], t, 0.45); if (i === 4) bass(FIFTH[b8], t, 0.35);
+    if (i === 2 || i === 6) chord(ch, t, 0.06);
+    // melodia
+    (second ? MEL2 : MEL1)[b8].forEach(([st, n, len]) => {
+      if (st !== i) return; const d = len * S * 0.97;
+      reed(n, t, d, 0.15, second ? 3400 : 2800);
+      const h = third(n); if (h && len >= 2) reed(h, t, d, 0.07, 2200);
+      if (second && len >= 2) fife(n, t, d, 0.035);
+    });
   }
-  function tick() { while (next < ctx.currentTime + 0.3) { sched(step, next); next += E; step++; } }
+  function tick() { while (next < ctx.currentTime + 0.3) { sched(step, next); next += S; step++; } }
   function start() {
     if (on) return;
     try {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.gain.value = 0;
-        const dl = ctx.createDelay(); dl.delayTime.value = 0.3; const fb = ctx.createGain(); fb.gain.value = 0.28; const wet = ctx.createGain(); wet.gain.value = 0.35;
+        noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.2), ctx.sampleRate); { const d = noise.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1; }
+        const dl = ctx.createDelay(); dl.delayTime.value = 0.2778; const fb = ctx.createGain(); fb.gain.value = 0.28; const wet = ctx.createGain(); wet.gain.value = 0.35;
         master.connect(ctx.destination); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(ctx.destination);
       }
       ctx.resume(); on = true; next = ctx.currentTime + 0.1;
