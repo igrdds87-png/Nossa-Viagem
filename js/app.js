@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '4';
+const VERSION = '5';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -101,7 +101,7 @@ const SPOTS = [
   ['⛪', 'Centro Cultural São Francisco', 'No Centro Histórico, um dos lugares mais procurados da cidade.', 'Centro Cultural São Francisco, João Pessoa'],
   ['🏛️', 'Estação Cabo Branco', 'Projeto do Oscar Niemeyer, ao lado do farol.', 'Estação Cabo Branco Ciência Cultura e Artes, João Pessoa']
 ];
-function skyTheme(on) { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = on ? '#FFF4DF' : '#0F1233'; }
+function skyTheme(on) { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = on ? '#FFF4DF' : '#9CCBE0'; }
 
 /* ---------- estado ---------- */
 let S = load();
@@ -687,12 +687,10 @@ function runIntro() {
   void el.offsetWidth;
   const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
   at(80, () => el.classList.add('go'));
-  at(1300, () => el.classList.add('open'));
-  at(3200, () => el.classList.add('t1'));
-  at(4400, () => el.classList.add('t2'));
-  at(6200, () => el.classList.add('t3'));
-  at(7600, () => { el.classList.add('tap'); ready = true; });
-  startFire();
+  at(1400, () => el.classList.add('t1'));
+  at(2200, () => el.classList.add('t2'));
+  at(3000, () => el.classList.add('t3'));
+  at(3800, () => { el.classList.add('tap'); ready = true; });
   let ready = false;
   el.onclick = () => { if (ready) finish(); };
   function finish() {
