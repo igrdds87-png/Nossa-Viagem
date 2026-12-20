@@ -7,6 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
+const VERSION = '3';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -234,7 +235,8 @@ function renderSetup() {
   const v = $('#view');
   if (!S.me) {
     v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
-    <div class="who"><button data-act="who" data-p="Igor"><span>🧭</span>Igor</button><button data-act="who" data-p="Júlia"><span>🌸</span>Júlia</button></div></div>`;
+    <div class="who"><button data-act="who" data-p="Igor"><span>🧭</span>Igor</button><button data-act="who" data-p="Júlia"><span>🌸</span>Júlia</button></div>
+    <div class="ver">versão ${VERSION}</div></div>`;
     return;
   }
   v.innerHTML = `<div class="setup"><div class="lamp">🏮</div><h1>Quanto você vai levar pra viagem, ${esc(S.me)}?</h1>
@@ -242,7 +244,7 @@ function renderSetup() {
   <div class="fld"><label>Valor (R$)</label><input id="su-v" inputmode="decimal" placeholder="0,00" value="${moneyIn(S.carry[S.me])}"></div>
   <div class="total" id="su-t">${money(S.carry[S.me] || 0)}</div>
   <button class="btn primary" style="width:100%" data-act="setup-next">Começar</button>
-  <button class="btn ghost" style="margin-top:10px" data-act="setup-back">← Não sou ${esc(S.me)}</button></div>`;
+  <button class="btn ghost" style="margin-top:10px" data-act="setup-back">← Não sou ${esc(S.me)}</button><div class="ver">versão ${VERSION}</div></div>`;
   $('#su-v').oninput = () => { $('#su-t').textContent = money(parseMoney($('#su-v').value)); };
 }
 
@@ -534,7 +536,7 @@ function openSettings() {
 
   <div class="sh-sec">Outros</div>
   <div class="btns"><button class="btn" data-act="intro">Rever a abertura</button><button class="btn danger" data-act="reset">Zerar tudo</button></div>
-  <p class="sh-note" style="margin-top:14px">Para instalar: no iPhone, abra no Safari → Compartilhar → “Adicionar à Tela de Início”. No Android, menu do Chrome → “Instalar app”.</p>
+  <p class="sh-note" style="margin-top:14px">Versão ${VERSION}. Para instalar: no iPhone, abra no Safari → Compartilhar → “Adicionar à Tela de Início”. No Android, menu do Chrome → “Instalar app”.</p>
   </div>`;
 }
 
@@ -671,7 +673,11 @@ function boot() {
   let seen = false; try { seen = sessionStorage.getItem('nv_intro') === '1'; } catch (e) { }
   if (seen) { $('#intro').style.display = 'none'; $('#app').hidden = false; render(); }
   else runIntro();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__nvr) { window.__nvr = 1; location.reload(); } });
+  }
 }
 boot();
 })();
