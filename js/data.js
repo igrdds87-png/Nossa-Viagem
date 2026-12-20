@@ -1,20 +1,20 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 3,
+  sv: 4,
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
   legs: [
   {
     "tipo": "voo",
-    "titulo": "Voo Macapá → Recife",
+    "titulo": "Voo Macapá → Recife (LATAM)",
     "de": "Macapá",
     "para": "Recife",
     "data": "2027-01-05",
-    "hora": "12:00",
-    "cia": "",
-    "codigo": "",
-    "obs": "Saída de Macapá às 12:00 e chegada em Recife por volta das 20:30 (confirmar). Companhia e localizador ainda não preenchidos.",
+    "hora": "12:35",
+    "cia": "LATAM",
+    "codigo": "UEJUUU",
+    "obs": "LA3967 Macapá 12:35 → Guarulhos 16:40. Troca de avião (55 min). LA3376 Guarulhos 17:35 → Recife 20:40. Duração total 8h05.",
     "id": "L1"
   },
   {
@@ -23,10 +23,10 @@ window.SEED = {
     "de": "",
     "para": "Recife",
     "data": "2027-01-05",
-    "hora": "20:30",
+    "hora": "20:40",
     "cia": "",
     "codigo": "",
-    "obs": "Chegada e descanso no hotel de Recife. Hotel ainda não informado.",
+    "obs": "Chegada do voo às 20:40, hotel e descanso em Recife. Hotel ainda não informado.",
     "id": "L2"
   },
   {
@@ -55,15 +55,27 @@ window.SEED = {
   },
   {
     "tipo": "volta",
-    "titulo": "Volta para casa",
-    "de": "João Pessoa",
+    "titulo": "Voo Recife → Macapá (GOL)",
+    "de": "Recife",
     "para": "Macapá",
     "data": "2027-01-15",
-    "hora": "15:00",
+    "hora": "16:55",
+    "cia": "GOL",
+    "codigo": "UVFZZX",
+    "obs": "G3 1701 Recife 16:55 → Brasília 19:35. G3 1732 Brasília 21:20 → Belém 23:40. G3 1732 Belém 00:30 (sáb 16/01) → Macapá 01:30. Bagagem despachada não incluída (tarifa Light).",
+    "id": "L5"
+  },
+  {
+    "id": "L6",
+    "tipo": "onibus",
+    "titulo": "João Pessoa → Recife (aeroporto)",
+    "de": "João Pessoa",
+    "para": "Recife",
+    "data": "2027-01-15",
+    "hora": "",
     "cia": "",
     "codigo": "",
-    "obs": "",
-    "id": "L5"
+    "obs": "Definir como e a que horas sair. O voo da volta decola do Recife às 16:55."
   }
 ],
   days: [
@@ -74,40 +86,58 @@ window.SEED = {
     "data": "2027-01-05",
     "itens": [
       {
-        "titulo": "Voo Macapá → Recife",
-        "hora": "12:00",
+        "id": "D1K1",
+        "titulo": "Voo LATAM LA3967 Macapá → São Paulo",
+        "hora": "12:35",
         "local": "Aeroporto Internacional de Macapá",
         "cat": "transporte",
         "custo": 0,
-        "obs": "Companhia e localizador ainda não preenchidos.",
-        "id": "D1I1"
+        "obs": "Chegada em Guarulhos (GRU) às 16:40. Localizador UEJUUU."
       },
       {
-        "titulo": "Chegada em Recife",
-        "hora": "~20:30",
-        "local": "Aeroporto Internacional do Recife, Recife",
+        "id": "D1K2",
+        "titulo": "Troca de avião em Guarulhos",
+        "hora": "16:40",
+        "local": "Aeroporto Internacional de Guarulhos",
         "cat": "transporte",
         "custo": 0,
-        "obs": "Horário de chegada a confirmar.",
-        "id": "D1I2"
+        "obs": "Conexão de 55 min. Considere o traslado entre terminais, se for o caso."
       },
       {
+        "id": "D1K3",
+        "titulo": "Voo LATAM LA3376 São Paulo → Recife",
+        "hora": "17:35",
+        "local": "Aeroporto Internacional de Guarulhos",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Chegada no Recife (Guararapes) às 20:40."
+      },
+      {
+        "id": "D1K4",
+        "titulo": "Chegada em Recife",
+        "hora": "20:40",
+        "local": "Aeroporto Internacional do Recife/Guararapes, Recife",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Pegar as malas e seguir para o hotel."
+      },
+      {
+        "id": "D1K5",
         "titulo": "Ir para o hotel",
         "hora": "Noite",
         "local": "",
         "cat": "uber",
         "custo": 0,
-        "obs": "Hotel em Recife ainda não informado.",
-        "id": "D1I3"
+        "obs": "Hotel em Recife ainda não informado."
       },
       {
+        "id": "D1K6",
         "titulo": "Check-in e descanso em Recife",
         "hora": "Noite",
         "local": "",
         "cat": "hospedagem",
         "custo": 0,
-        "obs": "Dormir cedo: no outro dia sai o ônibus para João Pessoa.",
-        "id": "D1I4"
+        "obs": "No dia seguinte sai o ônibus para João Pessoa."
       }
     ]
   },
@@ -427,9 +457,66 @@ window.SEED = {
   {
     "id": "D11",
     "n": 11,
-    "titulo": "Dia da volta · 15:00",
+    "titulo": "Volta para casa",
     "data": "2027-01-15",
-    "itens": []
+    "itens": [
+      {
+        "id": "D11K1",
+        "titulo": "Sair de João Pessoa rumo ao aeroporto do Recife",
+        "hora": "A definir",
+        "local": "Aeroporto Internacional do Recife/Guararapes, Recife",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Definir como e a que horas sair. O voo G3 1701 decola às 16:55."
+      },
+      {
+        "id": "D11K2",
+        "titulo": "Voo GOL G3 1701 Recife → Brasília",
+        "hora": "16:55",
+        "local": "Aeroporto Internacional do Recife/Guararapes, Recife",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Chegada em Brasília às 19:35. Localizador UVFZZX. Bagagem despachada não incluída (tarifa Light)."
+      },
+      {
+        "id": "D11K3",
+        "titulo": "Conexão em Brasília: voo GOL G3 1732 → Belém",
+        "hora": "21:20",
+        "local": "Aeroporto Internacional de Brasília",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Chegada em Belém às 23:40."
+      },
+      {
+        "id": "D11K4",
+        "titulo": "Voo GOL G3 1732 Belém → Macapá",
+        "hora": "00:30",
+        "local": "Aeroporto Internacional de Belém",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Já é sábado, 16/01. Chegada em Macapá à 01:30."
+      }
+    ]
+  }
+],
+  res: [
+  {
+    "id": "R1",
+    "titulo": "Voo de ida · LATAM",
+    "codigo": "UEJUUU",
+    "data": "2027-01-05",
+    "hora": "12:35",
+    "end": "Aeroporto Internacional de Macapá",
+    "obs": "LA3967 MCP 12:35 → GRU 16:40 · LA3376 GRU 17:35 → REC 20:40. E-ticket 9572295427784."
+  },
+  {
+    "id": "R2",
+    "titulo": "Voo de volta · GOL",
+    "codigo": "UVFZZX",
+    "data": "2027-01-15",
+    "hora": "16:55",
+    "end": "Aeroporto Internacional do Recife/Guararapes",
+    "obs": "G3 1701 REC 16:55 → BSB 19:35 · G3 1732 BSB 21:20 → BEL 23:40 · G3 1732 BEL 00:30 (16/01) → MCP 01:30. Bagagem despachada não incluída (tarifa Light)."
   }
 ],
   pack: [

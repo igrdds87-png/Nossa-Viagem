@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '16';
+const VERSION = '17';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -88,7 +88,7 @@ let S = load();
 const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
 
 function seed() {
-  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 0);
+  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 30);
   let ord = 0;
   return {
     v: 1, sv: D.sv, t: now(), setup: false, me: null,
@@ -99,7 +99,7 @@ function seed() {
     days: D.days.map((d, i) => ({ t, n: i + 1, titulo: d.titulo, data: d.data, id: d.id, itens: d.itens.map((it, j) => ({ t, ord: j, done: false, ...it })) })),
     exp: [],
     pack: D.pack.map(([cat, label], i) => ({ id: 'P' + (i + 1), t, ord: i, cat, label, on: false })),
-    res: []
+    res: (D.res || []).map(r => ({ t, ...r }))
   };
 }
 function migrate(r) {
@@ -108,14 +108,14 @@ function migrate(r) {
   const OLD_L = ['Voo até Recife', 'Noite em Recife', 'Ônibus Recife → João Pessoa', 'Hospedagem em João Pessoa', 'Volta para casa'], OLD_D = ['Macapá → Recife', 'Recife → João Pessoa'];
   (r.legs || []).forEach(l => { if (!keepL.has(l.id) && OLD_L.includes(l.titulo) && !l.del) { l.del = true; l.t = tn; } });
   (r.days || []).forEach(d => { if (!keepD.has(d.id) && OLD_D.includes(d.titulo) && !d.del) { d.del = true; d.t = tn; } });
-  r.legs = mergeList(r.legs, n.legs);
+  r.legs = mergeList(r.legs, n.legs); r.res = mergeList(r.res, n.res);
   r.days = r.days || [];
   n.days.forEach(nd => {
     const od = r.days.find(d => d.id === nd.id);
     if (!od) { r.days.push(nd); return; }
     if ((od.t || 0) < nd.t) { od.titulo = nd.titulo; od.data = nd.data; od.t = nd.t; }
     const ids = new Set(nd.itens.map(i => i.id));
-    (od.itens || []).forEach(i => { if (/^D\d+I\d+$/.test(i.id) && !ids.has(i.id) && !i.del) { i.del = true; i.t = tn; } });
+    (od.itens || []).forEach(i => { if (/^D\d+[A-Z]\d+$/.test(i.id) && !ids.has(i.id) && !i.del) { i.del = true; i.t = tn; } });
     od.itens = mergeList(od.itens, nd.itens);
   });
   r.days.filter(d => !d.del).sort((a, b) => ((a.data || '9') + String(a.n).padStart(3, '0')).localeCompare((b.data || '9') + String(b.n).padStart(3, '0'))).forEach((d, i) => { if (d.n !== i + 1) { d.n = i + 1; d.t = tn; } });
@@ -727,8 +727,21 @@ const Music = (() => {
     [[0, 79, 2], [2, 76, 2], [4, 74, 1], [5, 76, 1], [6, 79, 2]], [[0, 76, 2], [2, 72, 2], [4, 79, 1], [5, 76, 1], [6, 72, 2]], [[0, 74, 1], [1, 73, 1], [2, 74, 2], [4, 78, 2], [6, 76, 1], [7, 74, 1]], [[0, 71, 2], [2, 67, 2], [4, 67, 3]]];
   const MEL2 = [[[0, 79, 2], [2, 76, 1], [3, 74, 1], [4, 76, 2], [6, 79, 2]], [[0, 81, 2], [2, 79, 2], [4, 76, 2], [6, 74, 2]], [[0, 77, 2], [2, 76, 1], [3, 77, 1], [4, 81, 2], [6, 77, 2]], [[0, 79, 3], [3, 74, 1], [4, 71, 2], [6, 74, 2]],
     [[0, 76, 1], [1, 74, 1], [2, 71, 2], [4, 74, 2], [6, 76, 2]], [[0, 79, 2], [2, 76, 2], [4, 72, 2], [6, 76, 2]], [[0, 74, 2], [2, 78, 2], [4, 81, 2], [6, 78, 2]], [[0, 79, 3], [3, 74, 1], [4, 67, 4]]];
-  const PC = [7, 9, 11, 0, 2, 4, 5];
-  const third = n => { const k = PC.indexOf(n % 12); if (k < 0) return 0; const t = PC[(k + 5) % 7]; let m = n - 1; while (m % 12 !== t) m--; return m; };
+  const PCG = [7, 9, 11, 0, 2, 4, 5], PCD = [2, 4, 6, 7, 9, 11, 0];
+  const third = (n, PC) => { const k = PC.indexOf(n % 12); if (k < 0) return 0; const t = PC[(k + 5) % 7]; let m = n - 1; while (m % 12 !== t) m--; return m; };
+  /* faixa B: xote em Ré mixolídio, 96 bpm, mais cantado e arrastado */
+  const CHB = [[50, 54, 57], [50, 54, 57], [55, 59, 62], [50, 54, 57], [50, 54, 57], [48, 52, 55], [55, 59, 62], [50, 54, 57]];
+  const ROOTB = [38, 38, 43, 38, 38, 48, 43, 38], FIFTHB = [45, 45, 50, 45, 45, 43, 50, 45];
+  const MELB1 = [[[0, 81, 3], [3, 78, 1], [4, 76, 2], [6, 74, 2]], [[0, 78, 2], [2, 76, 1], [3, 74, 1], [4, 76, 4]], [[0, 79, 3], [3, 78, 1], [4, 74, 2], [6, 71, 2]], [[0, 74, 2], [2, 78, 2], [4, 81, 3], [7, 78, 1]],
+    [[0, 83, 2], [2, 81, 2], [4, 78, 2], [6, 76, 2]], [[0, 76, 2], [2, 72, 2], [4, 79, 3], [7, 76, 1]], [[0, 74, 2], [2, 71, 2], [4, 79, 2], [6, 74, 2]], [[0, 78, 2], [2, 74, 2], [4, 74, 4]]];
+  const MELB2 = [[[0, 83, 2], [2, 81, 2], [4, 78, 2], [6, 81, 2]], [[0, 83, 3], [3, 81, 1], [4, 78, 4]], [[0, 79, 2], [2, 83, 2], [4, 79, 2], [6, 78, 2]], [[0, 76, 2], [2, 78, 2], [4, 74, 4]],
+    [[0, 78, 1], [1, 81, 1], [2, 83, 2], [4, 81, 2], [6, 78, 2]], [[0, 79, 2], [2, 76, 2], [4, 72, 2], [6, 76, 2]], [[0, 74, 1], [1, 76, 1], [2, 79, 2], [4, 83, 2], [6, 79, 2]], [[0, 81, 2], [2, 78, 2], [4, 74, 4]]];
+  /* playlist: cada faixa dura ~1 minuto; ao acabar passa para a outra */
+  const TR = [
+    { S: 60 / 108 / 4, bars: 52, ch: CH, root: ROOT, fifth: FIFTH, mel: [MEL1, MEL2], pc: PCG, xote: false },
+    { S: 60 / 96 / 4, bars: 48, ch: CHB, root: ROOTB, fifth: FIFTHB, mel: [MELB1, MELB2], pc: PCD, xote: true }
+  ];
+  let ti = 0, ts = 0;
   const sust = (g, t, d, v, a = 0.035) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.setValueAtTime(v * 0.85, t + Math.max(a + 0.01, d - 0.07)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
   const decay = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
   function reed(m, t, d, v, bright) {
@@ -749,24 +762,28 @@ const Music = (() => {
   function tri(t, v, open) { const g = ctx.createGain(); decay(g, t, 0.002, open ? 0.5 : 0.06, v); g.connect(master); [3520, 5230, 7340, 9130].forEach((f, k) => { const o = ctx.createOscillator(); o.frequency.value = f; const og = ctx.createGain(); og.gain.value = [1, 0.7, 0.45, 0.3][k]; o.connect(og); og.connect(g); o.start(t); o.stop(t + (open ? 0.52 : 0.08)); }); }
   function chord(ms, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; const g = ctx.createGain(); decay(g, t, 0.012, 0.2, v); ms.forEach(m => { [-9, 9].forEach(c => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m + 12); o.detune.value = c; o.connect(lp); o.start(t); o.stop(t + 0.22); }); }); lp.connect(g); g.connect(master); }
   function bass(m, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; const g = ctx.createGain(); decay(g, t, 0.01, 0.34, v); const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + 0.36); }
-  function sched(s, t) {
-    const bar = Math.floor(s / 8) % 16, i = s % 8, b8 = bar % 8, second = bar >= 8, ch = CH[b8];
-    // zabumba: grave no tempo, agudo na síncope
-    if (i === 0) grave(t, 0.95); if (i === 3) agudo(t, 0.5); if (i === 4) grave(t, 0.7); if (i === 6) agudo(t, 0.55); if (i === 7) agudo(t, 0.28);
-    // triângulo: fechado no tempo, aberto no contratempo
-    if (i === 0 || i === 4) tri(t, 0.07, false); if (i === 2 || i === 6) tri(t, 0.11, true); if (i === 3 || i === 7) tri(t, 0.04, false);
-    // baixos e acordes da sanfona (mão esquerda)
-    if (i === 0) bass(ROOT[b8], t, 0.45); if (i === 4) bass(FIFTH[b8], t, 0.35);
+  function sched(s, t, tr) {
+    const bar = Math.floor(s / 8), i = s % 8;
+    const coda = !tr.xote && bar >= 48, b8 = coda ? 4 + (bar - 48) : bar % 8, second = !coda && bar % 16 >= 8, ch = tr.ch[b8];
+    if (tr.xote) {
+      // xote: grave firme no tempo, agudos arrastados, triângulo em colcheias
+      if (i === 0) grave(t, 0.9); if (i === 4) grave(t, 0.65); if (i === 2 || i === 6) agudo(t, 0.5); if (i === 7) agudo(t, 0.25);
+      if (i === 0 || i === 4) tri(t, 0.07, false); if (i === 2 || i === 6) tri(t, 0.1, true); if (i % 2) tri(t, 0.035, false);
+    } else {
+      // baião: grave no tempo, agudo na síncope
+      if (i === 0) grave(t, 0.95); if (i === 3) agudo(t, 0.5); if (i === 4) grave(t, 0.7); if (i === 6) agudo(t, 0.55); if (i === 7) agudo(t, 0.28);
+      if (i === 0 || i === 4) tri(t, 0.07, false); if (i === 2 || i === 6) tri(t, 0.11, true); if (i === 3 || i === 7) tri(t, 0.04, false);
+    }
+    if (i === 0) bass(tr.root[b8], t, 0.45); if (i === 4) bass(tr.fifth[b8], t, 0.35);
     if (i === 2 || i === 6) chord(ch, t, 0.06);
-    // melodia
-    (second ? MEL2 : MEL1)[b8].forEach(([st, n, len]) => {
-      if (st !== i) return; const d = len * S * 0.97;
+    tr.mel[second ? 1 : 0][b8].forEach(([st, n, len]) => {
+      if (st !== i) return; const d = len * tr.S * (tr.xote ? 1.0 : 0.97);
       reed(n, t, d, 0.15, second ? 3400 : 2800);
-      const h = third(n); if (h && len >= 2) reed(h, t, d, 0.07, 2200);
+      const h = third(n, tr.pc); if (h && len >= 2) reed(h, t, d, 0.07, 2200);
       if (second && len >= 2) fife(n, t, d, 0.035);
     });
   }
-  function tick() { while (next < ctx.currentTime + 0.3) { sched(step, next); next += S; step++; } }
+  function tick() { while (next < ctx.currentTime + 0.3) { const tr = TR[ti]; sched(ts, next, tr); next += tr.S; ts++; if (ts >= tr.bars * 8) { ts = 0; ti = (ti + 1) % TR.length; next += 0.25; } } }
   function start() {
     if (on) return;
     try {
