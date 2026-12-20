@@ -36,8 +36,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0}
 .in-tap{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);z-index:5;transform:translate(-50%,16px);
   background:var(--sun,#FFC24B);color:#17394B;border:2px solid #17394B;border-radius:999px;box-shadow:0 4px 0 #17394B;
   padding:14px 30px;font-size:1.05rem;font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .8s,transform .8s}
-#intro.tap .in-tap{opacity:1;transform:translate(-50%,0);animation:bob 1.8s ease-in-out infinite}
-@keyframes bob{50%{transform:translate(-50%,-5px)}}
+#intro.tap .in-tap{opacity:1;transform:translate(-50%,0);animation:tapbob 1.8s ease-in-out infinite}
+@keyframes tapbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
 #intro.out{opacity:0;transition:opacity .9s ease;pointer-events:none}
 
 /* ---------- Estrutura ---------- */

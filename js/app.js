@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '22';
+const VERSION = '23';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
