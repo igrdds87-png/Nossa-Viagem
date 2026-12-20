@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '8';
+const VERSION = '9';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -54,46 +54,24 @@ const first = n => (n || '').split(' ')[0];
 const CATCOLOR = { transporte: '#25B2AE', uber: '#FFC24B', hospedagem: '#FF6A55', comida: '#E4673D', passeio: '#3E9E69', compras: '#FF9DB0', lembranca: '#B79CFF', saude: '#7FD6CF', outros: '#9AA9B3' };
 const av = (p, size = 36) => `<svg class="av ${p === 'Júlia' ? 'b' : ''}" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${esc(p)}"><use href="#av-${p === 'Júlia' ? 'julia' : 'igor'}"/></svg>`;
 const empty = (msg, art = 'cactus') => `<div class="empty"><svg viewBox="${art === 'palm' ? '0 0 80 120' : '0 0 64 64'}"><use href="#${art === 'palm' ? 'palm' : 'art-' + art}"/></svg>${msg}</div>`;
-const HERO = `<svg class="scene" viewBox="0 0 360 262" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <rect width="360" height="262" fill="url(#g-sky)"/>
-  <g transform="translate(250 142)" stroke="#FFB02E" stroke-width="4" stroke-linecap="round">${[-80, -60, -40, -20, 0, 20, 40, 60, 80].map(a => `<line y1="-47" y2="-60" transform="rotate(${a})"/>`).join('')}</g>
-  <circle cx="250" cy="142" r="38" fill="#FFC24B" stroke="#17394B" stroke-width="3"/>
-  <use href="#cloud" x="30" y="34" width="70" height="35"/><use href="#cloud" x="150" y="20" width="52" height="26"/><use href="#cloud" x="296" y="46" width="48" height="24"/>
-  <path d="M118 62 q6 -8 12 0 q6 -8 12 0 M300 30 q5 -6 10 0 q5 -6 10 0" fill="none" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
-  <rect y="142" width="360" height="120" fill="url(#g-sea)"/>
-  <path d="M0 142 H360" stroke="#17394B" stroke-width="2.5"/>
-  <g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7">
-    <path d="M0 158 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
-    <path d="M-14 174 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
-    <path d="M0 190 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/>
-  </g>
-  <!-- falésia -->
-  <clipPath id="cl-f"><path d="M0 116 C30 110 70 108 96 118 C110 126 114 140 122 154 C128 168 126 186 130 204 L0 204Z"/></clipPath>
-  <g clip-path="url(#cl-f)">
-    <rect width="140" height="210" fill="#E4673D"/>
-    <path d="M0 140 q18 -6 36 0 t36 0 t36 0 t36 0 V150 q-18 6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#F4D9A8"/>
-    <path d="M0 160 q18 6 36 0 t36 0 t36 0 t36 0 V172 q-18 -6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#C94F2E"/>
-    <path d="M0 182 q18 -6 36 0 t36 0 t36 0 t36 0 V192 q-18 6 -36 0 t-36 0 t-36 0 t-36 0Z" fill="#F4D9A8"/>
-  </g>
-  <path d="M0 116 C30 110 70 108 96 118 C110 126 114 140 122 154 C128 168 126 186 130 204 L0 204" fill="none" stroke="#17394B" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M0 116 C30 110 70 108 96 118 L98 126 C70 119 30 122 0 128Z" fill="#3E9E69" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
-  <circle cx="22" cy="114" r="7" fill="#46AE74" stroke="#17394B" stroke-width="2"/><circle cx="100" cy="120" r="6" fill="#46AE74" stroke="#17394B" stroke-width="2"/>
-  <!-- Farol do Cabo Branco: torre triangular -->
-  <circle cx="72" cy="52" r="15" fill="#FFE79A" opacity=".75"/>
-  <path d="M72 42 L60 112 H72Z" fill="#FFFDF5" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M72 42 L84 112 H72Z" fill="#E3DAC4" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M63 96 H81 M65 80 H79 M67 66 H77" stroke="#17394B" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
-  <rect x="68" y="34" width="8" height="10" rx="1.5" fill="#FFC24B" stroke="#17394B" stroke-width="2"/>
-  <path d="M66 34 L72 27 L78 34Z" fill="#FF6A55" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
-  <!-- jangada -->
-  <path d="M184 166 Q206 180 238 166 L233 159 L189 159Z" fill="#B77A4B" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M211 159 V114" stroke="#17394B" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M213 117 V156 H243Z" fill="#FF6A55" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M209 128 V156 H190Z" fill="#FFC24B" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
-  <!-- areia -->
-  <path d="M0 214 C40 202 84 220 134 212 C184 204 232 220 290 210 C322 204 346 212 360 208 V262 H0Z" fill="#fff" opacity=".85"/>
-  <path d="M0 220 C40 208 84 226 134 218 C184 210 232 226 290 216 C322 210 346 218 360 214 V262 H0Z" fill="#F2D7A5" stroke="#17394B" stroke-width="2.5"/>
-  <use href="#palm" x="284" y="108" width="68" height="102"/><use href="#palm" x="328" y="140" width="44" height="66"/>
+const HERO = `<svg class="scene" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="360" height="170" fill="#FFEBD0"/>
+  <g stroke="#FFB43B" stroke-width="3.5" stroke-linecap="round">${[-70, -35, 0, 35, 70].map(a => `<line y1="-58" y2="-70" transform="translate(236 104) rotate(${a})"/>`).join('')}</g>
+  <circle cx="236" cy="104" r="44" fill="#FFC24B" stroke="#17394B" stroke-width="2.4"/>
+  <rect y="104" width="360" height="66" fill="#25B2AE"/>
+  <path d="M0 104 H360" stroke="#17394B" stroke-width="2.4"/>
+  <g fill="none" stroke="#C6F0EA" stroke-width="2.6" stroke-linecap="round"><path d="M20 126 q10 -6 20 0 t20 0"/><path d="M270 140 q10 -6 20 0 t20 0"/><path d="M110 150 q10 -6 20 0 t20 0"/></g>
+  <path d="M0 98 C24 92 54 92 76 100 C84 104 86 114 92 124 L96 170 H0Z" fill="#E4673D" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M0 98 C24 92 54 92 76 100 L78 106 C54 99 24 100 0 106Z" fill="#46AE74"/>
+  <path d="M40 38 L30 96 H40Z" fill="#FFFDF5" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M40 38 L50 96 H40Z" fill="#E8DFC8" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="36.5" y="30" width="7" height="9" rx="1.5" fill="#FFC24B" stroke="#17394B" stroke-width="1.8"/>
+  <path d="M35 30 L40 24 L45 30Z" fill="#FF6A55" stroke="#17394B" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M158 124 Q176 134 202 124 L198 118 L162 118Z" fill="#17394B" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M180 118 V76" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M182 80 V116 H208Z" fill="#FF6A55" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M178 90 V116 H162Z" fill="#FFF4DF" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
+  <use href="#palm" x="300" y="52" width="56" height="84"/>
 </svg>`;
 const SPOTS = [
   ['🌅', 'Nascer do sol no Farol do Cabo Branco', 'Ponto mais oriental das Américas. No verão, o primeiro raio chega perto das 5h.', 'Farol do Cabo Branco, João Pessoa'],
@@ -287,7 +265,7 @@ function render() {
 function renderSetup() {
   $('#nav').hidden = true; $('#hello').textContent = ''; $('#meav').innerHTML = '';
   const v = $('#view');
-  const mini = `<div class="hero mini">${HERO}<div class="hero-in"><h1>${esc(S.trip.destino)}</h1><p class="route">onde o sol nasce primeiro</p></div></div>`;
+  const mini = `<div class="hero mini">${HERO}</div>`;
   if (!S.me) {
     v.innerHTML = `<div class="setup">${mini}<h1>Quem é você?</h1><p>Assim cada gasto já vem com o seu nome.</p>
     <div class="who"><button data-act="who" data-p="Igor">${av('Igor', 76)}Igor</button><button data-act="who" data-p="Júlia">${av('Júlia', 76)}Júlia</button></div>
@@ -308,9 +286,8 @@ function viewHome() {
   const c = calc(), nx = nextItem();
   const usado = c.total ? pct(c.spent / c.total * 100) : 0;
   return `
-  <section class="hero">${HERO}<span class="chip">${esc(tripStatus())}</span>
-    <div class="hero-in"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p></div></section>
-  <div class="fact">☀️ João Pessoa é a “Porta do Sol”: a Ponta do Seixas é o ponto mais oriental das Américas.</div>
+  <section class="hero">${HERO}</section>
+  <div class="ttl"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p><span class="stat">${esc(tripStatus())}</span></div>
 
   <h2 class="sec">O caminho</h2>
   <div class="timeline">${legsSorted().map(legHtml).join('')}</div>

@@ -259,3 +259,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--sea);box-shadow:0 0 0
 .big{font-size:2.5rem}
 .hero-in{border:0;box-shadow:0 2px 10px rgba(23,57,75,.15)}
 .chip{box-shadow:none}
+
+/* ---------- Minimalista (v9) ---------- */
+.hero{aspect-ratio:360/170;border-radius:20px;box-shadow:none;margin-bottom:14px}
+.hero.mini{width:min(100%,280px)}
+.ttl{margin:0 2px 22px}
+.ttl h1{font-size:1.9rem;font-style:italic;font-weight:700;color:var(--ink);line-height:1.1}
+.ttl .route{margin:4px 0 10px;color:var(--muted);font-size:.9rem;font-weight:600}
+.ttl .stat{display:inline-block;background:#FFE9A8;color:var(--ink);border-radius:99px;padding:5px 12px;font-size:.8rem;font-weight:700}
+.card,.mini,.it,.leg-b,.seg{box-shadow:none;border:1px solid rgba(23,57,75,.1)}
+.card{padding:16px}
+.leg .dot,.leg:nth-child(3n+2) .dot,.leg:nth-child(3n) .dot{background:#FFE9A8;width:38px;height:38px;font-size:1.05rem}
+.timeline::before{left:19px}
+b,.it-t,.leg-b b,.row .rb b{font-weight:700}
+.sec{font-weight:700;font-size:1.1rem;margin-top:26px}
+.btn.primary{box-shadow:none}
+.spot .em,.row .ic{background:transparent;font-size:1.25rem}
+.big{font-weight:700}
+.it-a .btn{box-shadow:none !important}.it-a{gap:8px}
