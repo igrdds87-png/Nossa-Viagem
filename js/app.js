@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '21';
+const VERSION = '22';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -80,7 +80,7 @@ const HERO = `<svg class="scene" viewBox="0 0 360 170" preserveAspectRatio="xMid
   <path d="M180 118 V76" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M182 80 V116 H208Z" fill="#FF6A55" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M178 90 V116 H162Z" fill="#FFF4DF" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/></g>
-  <use href="#palm" x="300" y="52" width="56" height="84"/>
+  <g class="hp"><use href="#palm" x="300" y="52" width="56" height="84"/></g>
 </svg>`;
 const SPOTS = [
   ['🌅', 'Nascer do sol no Farol do Cabo Branco', 'Ponto mais oriental das Américas. No verão, o primeiro raio chega perto das 5h.', 'Farol do Cabo Branco, João Pessoa'],
@@ -135,7 +135,7 @@ function load() {
   try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { r.carryT = r.carryT || { 'Igor': 0, 'Júlia': 0 }; if (r.carry) delete r.carry.t; return migrate(r); } } catch (e) { }
   return seed();
 }
-function save() { S.t = now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+function save() { S.t = now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } Sync.dirty(); }
 const touch = o => { o.t = now(); return o; };
 function setCarry(p, v) { if ((S.carry[p] || 0) !== v) { S.carry[p] = v; S.carryT[p] = now(); } }
 
@@ -165,6 +165,91 @@ function importCode(c) {
   if (!c.startsWith('NV1.')) throw new Error('código inválido');
   mergeAll(JSON.parse(decodeURIComponent(escape(atob(c.slice(4))))));
 }
+
+
+/* ---------- sincronização automática entre os celulares (Supabase, criptografada ponta a ponta) ---------- */
+const SB = { url: 'https://zkpettlxgvdubhdshgpk.supabase.co', key: 'sb_publishable_6gL1VQ6IXCndCfIWsDE6NQ_-gTB1pDk' };
+let _quiet = false;
+const Sync = (() => {
+  const LK = 'nv_sala';
+  let room = null; try { room = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) { }
+  let busy = false, again = false, tmr = null, poll = null, last = 0, err = '', lastToast = 0, p = null;
+  const toB64 = buf => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  const u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const hex = a => [...a].map(x => x.toString(16).padStart(2, '0')).join('');
+  const core = () => ({ v: 1, legs: S.legs, exp: S.exp, pack: S.pack, res: S.res, steps: S.steps, days: S.days, trip: S.trip, carry: S.carry, carryT: S.carryT });
+  const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v);
+  const by = a => (a || []).slice().sort((x, y) => String(x.id).localeCompare(String(y.id)));
+  const canon = o => stable({ ...o, legs: by(o.legs), exp: by(o.exp), pack: by(o.pack), res: by(o.res), steps: by(o.steps), days: by(o.days).map(d => ({ ...d, itens: by(d.itens) })) });
+  const ck = () => crypto.subtle.importKey('raw', u8(room.k), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const enc = async o => { const iv = rnd(12); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await ck(), new TextEncoder().encode(JSON.stringify(o))); return toB64(iv) + '.' + toB64(ct); };
+  const dec = async s => { const [a, b] = s.split('.'); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(a) }, await ck(), u8(b)); return JSON.parse(new TextDecoder().decode(pt)); };
+  const rpc = async (fn, body) => { const r = await fetch(SB.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(fn + ' ' + r.status); return r.json(); };
+  const tick = () => { try { const e = document.getElementById('sync-st'); if (e) e.innerHTML = Sync.statusHtml(); } catch (x) { } };
+  function onRemote() {
+    if (!S.setup || !S.me) return;
+    const sh = document.getElementById('sheet');
+    if (sh && !sh.hidden) ui.stale = true; else render();
+    if (Date.now() - lastToast > 15000) { lastToast = Date.now(); toast('🔄 Atualizado pelo outro celular'); }
+  }
+  async function run() {
+    if (!room) return null;
+    if (busy) { again = true; return p; }
+    busy = true;
+    p = (async () => {
+      try {
+        const rows = await rpc('nv_get', { p_id: room.id });
+        let rem = null; if (rows && rows[0] && rows[0].dados) rem = await dec(rows[0].dados);
+        let changed = false;
+        if (rem) { const before = canon(core()); _quiet = true; try { mergeAll(rem); } finally { _quiet = false; } changed = canon(core()) !== before; }
+        if (!rem || canon(rem) !== canon(core())) await rpc('nv_put', { p_id: room.id, p_dados: await enc(core()) });
+        last = Date.now(); err = '';
+        if (changed) onRemote();
+      } catch (e) { err = String(e && e.message || e); }
+      busy = false; tick();
+      if (again) { again = false; setTimeout(run, 300); }
+      return err;
+    })();
+    return p;
+  }
+  function start() {
+    if (!room || poll) return;
+    poll = setInterval(() => { if (!document.hidden && navigator.onLine !== false) run(); }, 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+    window.addEventListener('online', run);
+    run();
+  }
+  const parse = c => { const m = /^NVS\.([0-9a-f]{32})\.([A-Za-z0-9_-]{22})$/.exec(String(c || '').trim()); return m ? { id: m[1], k: m[2] } : null; };
+  return {
+    on: () => !!room,
+    code: () => room ? 'NVS.' + room.id + '.' + room.k : '',
+    link: () => location.origin + location.pathname + '#sala=' + (room ? 'NVS.' + room.id + '.' + room.k : ''),
+    dirty() { if (!room || _quiet) return; clearTimeout(tmr); tmr = setTimeout(run, 600); },
+    start,
+    now: run,
+    async create() {
+      room = { id: hex(rnd(16)), k: toB64(rnd(16)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') };
+      localStorage.setItem(LK, JSON.stringify(room)); const e = await run();
+      if (e) { room = null; localStorage.removeItem(LK); throw new Error(e); }
+      start();
+    },
+    async join(c) {
+      const r = parse(c); if (!r) throw new Error('código inválido');
+      room = r; localStorage.setItem(LK, JSON.stringify(room)); const e = await run();
+      if (e) { room = null; localStorage.removeItem(LK); throw new Error(e); }
+      start();
+    },
+    leave() { room = null; clearInterval(poll); poll = null; localStorage.removeItem(LK); },
+    statusHtml() {
+      if (!room) return '';
+      if (err) return '<span class="sy bad">● sem conexão, tentando de novo</span>';
+      if (!last) return '<span class="sy">● conectando…</span>';
+      const s = Math.round((Date.now() - last) / 1000);
+      return `<span class="sy ok">● sincronizado${s < 8 ? ' agora' : ' há ' + (s < 60 ? s + ' s' : Math.round(s / 60) + ' min')}</span>`;
+    }
+  };
+})();
 
 /* ---------- cálculos ---------- */
 const meP = () => S.me === 'Júlia' ? 'Júlia' : 'Igor', otherP = () => meP() === 'Igor' ? 'Júlia' : 'Igor';
@@ -214,15 +299,17 @@ function countdownHtml() {
   const c = daysToGo(); if (!c || c.n < 0) return '';   // passou o dia da ida: o card some
   const big = c.n === 0 ? 'Hoje!' : String(c.n);
   const top = c.n === 0 ? 'É dia de embarcar' : c.n === 1 ? 'Falta' : 'Faltam';
-  const bot = c.n === 0 ? 'Boa viagem, Igor e Júlia 💛' : (c.n === 1 ? 'dia' : 'dias') + ' pra ' + esc(S.trip.destino);
+  const bot = c.n === 0 ? 'Boa viagem, Igor e Júlia 💛' : (c.n === 1 ? 'dia' : 'dias') + ' pra embarcar ✈️';
   return `<section class="cd" aria-label="Contagem regressiva">
   <svg class="cd-s" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs><linearGradient id="cdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CD8EC"/><stop offset="1" stop-color="#FFE9C6"/></linearGradient></defs>
     <rect width="360" height="190" fill="url(#cdsky)"/>
-    <g class="cd-sun"><g stroke="#FFB43B" stroke-width="3.2" stroke-linecap="round">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => `<line y1="-40" y2="-50" transform="translate(300 62) rotate(${a})"/>`).join('')}</g></g>
-    <circle cx="300" cy="62" r="31" fill="#FFC24B" stroke="#17394B" stroke-width="2.2"/>
+    <g class="cd-sun"><g stroke="#FFB43B" stroke-width="3.2" stroke-linecap="round">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => `<line y1="-40" y2="-50" transform="translate(222 58) rotate(${a})"/>`).join('')}</g></g>
+    <circle cx="222" cy="58" r="30" fill="#FFC24B" stroke="#17394B" stroke-width="2.2"/>
     <g class="cd-cl a" fill="#fff" opacity=".9"><circle cx="40" cy="38" r="9"/><circle cx="53" cy="33" r="12"/><circle cx="68" cy="39" r="9"/><rect x="31" y="38" width="46" height="9" rx="4.5"/></g>
     <g class="cd-cl b" fill="#fff" opacity=".75"><circle cx="190" cy="22" r="7"/><circle cx="201" cy="18" r="9"/><circle cx="213" cy="23" r="7"/><rect x="183" y="22" width="37" height="7" rx="3.5"/></g>
+    <path d="M282 136 Q318 124 360 132 V156 Q320 164 282 150Z" fill="#F2D7A5" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
+    <g class="cd-palm"><use href="#palm" x="296" y="54" width="54" height="81"/></g>
     <g class="cd-gull"><path d="M0 0 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="#17394B" stroke-width="2" stroke-linecap="round"/></g>
     <rect y="130" width="360" height="60" fill="#25B2AE"/><path d="M0 130 H360" stroke="#17394B" stroke-width="2.2"/>
     <g class="cd-sail"><g class="cd-bob">
@@ -258,7 +345,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2000);
 }
-function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
+function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; if (ui.stale) { ui.stale = false; render(); } }
 function fieldHtml(f, vals) {
   const v = vals[f.k];
   if (f.type === 'hidden') return `<input type="hidden" name="${f.k}" value="${esc(v)}">`;
@@ -381,13 +468,11 @@ function renderSetup() {
 
 /* ----- início ----- */
 function viewHome() {
-  const c = calc(), nx = nextItem();
+  const c = calc(), nx = nextItem(), cdh = countdownHtml();
   const usado = c.total ? pct(c.spent / c.total * 100) : 0;
   return `
-  <section class="hero">${HERO}</section>
-  <div class="ttl"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p><span class="stat">${esc(tripStatus())}</span></div>
-
-  ${countdownHtml()}
+  ${cdh || `<section class="hero">${HERO}</section>`}
+  <div class="ttl"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p>${cdh ? '' : `<span class="stat">${esc(tripStatus())}</span>`}</div>
 
   ${stepperHtml()}
 
@@ -703,9 +788,16 @@ function openSettings() {
   <button class="btn primary" style="width:100%" data-act="st-save">Salvar ajustes</button>
 
   <div class="sh-sec">Sincronizar os dois celulares</div>
-  <p class="sh-note">Gere um código neste celular, mande pelo WhatsApp e cole no outro. Os dados se juntam sem apagar nada de ninguém.</p>
-  <div class="btns"><button class="btn" data-act="sync-copy">Copiar meu código</button><button class="btn" data-act="sync-paste">Colar código</button></div>
-  <div class="fld" id="sync-box" hidden style="margin-top:10px"><textarea id="sync-t" placeholder="Cole o código aqui (começa com NV1.)"></textarea><button class="btn primary" style="width:100%;margin-top:8px" data-act="sync-go">Juntar dados</button></div>
+  ${Sync.on() ? `<p class="sh-note" id="sync-st" style="margin:0 0 8px">${Sync.statusHtml()}</p>
+  <p class="sh-note">Tudo que um fizer (passo da viagem, roteiro, mala, gastos) aparece no outro celular sozinho. Os dados vão criptografados.</p>
+  <div class="btns"><button class="btn" data-act="sync-wa">Mandar código pelo WhatsApp</button><button class="btn" data-act="sync-code">Copiar código</button></div>
+  <div class="btns" style="margin-top:8px"><button class="btn" data-act="sync-now">Sincronizar agora</button><button class="btn danger" data-act="sync-off">Desligar</button></div>`
+  : `<p class="sh-note">Ligue uma vez no primeiro celular e entre com o código no outro. Depois disso os dois se atualizam sozinhos.</p>
+  <div class="btns"><button class="btn primary" data-act="sync-on">Ligar sincronização</button></div>
+  <div class="fld" style="margin-top:10px"><label>Já tenho um código</label><input id="sync-c" placeholder="Cole aqui (começa com NVS.)" autocapitalize="off" autocomplete="off"><button class="btn" style="width:100%;margin-top:8px" data-act="sync-join">Entrar com o código</button></div>`}
+  <details class="sync-man"><summary>Juntar manualmente (plano B)</summary>
+  <div class="btns" style="margin-top:8px"><button class="btn" data-act="sync-copy">Copiar meu código</button><button class="btn" data-act="sync-paste">Colar código</button></div>
+  <div class="fld" id="sync-box" hidden style="margin-top:10px"><textarea id="sync-t" placeholder="Cole o código aqui (começa com NV1.)"></textarea><button class="btn primary" style="width:100%;margin-top:8px" data-act="sync-go">Juntar dados</button></div></details>
 
   <div class="sh-sec">Outros</div>
   <div class="btns"><button class="btn" data-act="intro">Rever a abertura</button><button class="btn danger" data-act="reset">Zerar tudo</button></div>
@@ -749,6 +841,12 @@ document.addEventListener('click', ev => {
       else navigator.clipboard?.writeText(c).then(() => toast('Código copiado ✔'));
       if (!navigator.share) break; break;
     }
+    case 'sync-on': a.disabled = true; Sync.create().then(() => { openSettings(); toast('Sincronização ligada ✔'); }).catch(e => { a.disabled = false; toast('Não consegui ligar: ' + e.message); }); break;
+    case 'sync-join': { const btn = a; btn.disabled = true; Sync.join($('#sync-c').value).then(() => { closeSheet(); render(); toast('Sincronizado ✔'); }).catch(e => { btn.disabled = false; toast(e.message === 'código inválido' ? 'Código inválido' : 'Não consegui entrar: ' + e.message); }); break; }
+    case 'sync-off': if (confirm('Desligar a sincronização só neste celular? Os dados daqui continuam salvos.')) { Sync.leave(); openSettings(); toast('Sincronização desligada'); } break;
+    case 'sync-now': Sync.now().then(() => { const e = $('#sync-st'); if (e) e.innerHTML = Sync.statusHtml(); toast('Sincronizado ✔'); }); break;
+    case 'sync-code': navigator.clipboard?.writeText(Sync.code()).then(() => toast('Código copiado ✔')).catch(() => toast('Não deu pra copiar')); break;
+    case 'sync-wa': window.open('https://wa.me/?text=' + encodeURIComponent('Nosso app da viagem 🌴\nAbre as Configurações (⚙️) → Sincronizar → "Já tenho um código" e cola isto:\n\n' + Sync.code()), '_blank'); break;
     case 'sync-paste': $('#sync-box').hidden = false; break;
     case 'sync-go':
       try { importCode($('#sync-t').value); closeSheet(); render(); toast('Dados juntados ✔'); } catch (e) { toast('Código inválido'); }
@@ -949,6 +1047,8 @@ function startFire() {
 
 /* ---------- início ---------- */
 function boot() {
+  try { const m = /#sala=(NVS\.[0-9a-f]{32}\.[A-Za-z0-9_-]{22})/.exec(location.hash); if (m && !Sync.on()) { history.replaceState(null, '', location.pathname + location.search); Sync.join(m[1]).then(() => { render(); toast('Sincronizado com o outro celular ✔'); }).catch(() => { }); } } catch (e) { }
+  Sync.start();
   let seen = false; try { seen = sessionStorage.getItem('nv_intro') === '1'; } catch (e) { }
   if (seen) { $('#intro').style.display = 'none'; skyTheme(true); $('#app').hidden = false; render(); }
   else runIntro();

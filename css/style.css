@@ -329,24 +329,32 @@ input,select,textarea{font-size:16px !important}
 .cd-t small{display:block;font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.72rem;opacity:.75}
 .cd-t b{display:block;font-family:Georgia,'Times New Roman',serif;font-size:3.7rem;line-height:.95;font-weight:800;animation:cdpop .7s cubic-bezier(.2,1.4,.4,1) both}
 .cd-t span{display:block;font-weight:800;font-size:.95rem;margin-top:2px}
-.cd-d{position:absolute;right:12px;bottom:10px;background:rgba(255,255,255,.88);color:#17394B;font-weight:800;font-size:.78rem;border-radius:999px;padding:4px 11px}
-.cd-sun{transform-origin:300px 62px;animation:spin 40s linear infinite}
+.cd-d{position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.88);color:#17394B;font-weight:800;font-size:.78rem;border-radius:999px;padding:4px 11px}
+.cd-sun{transform-origin:222px 58px;animation:spin 40s linear infinite}
 .cd-sun line{animation:pulse 2.6s ease-in-out infinite}
 .cd-cl{animation:cloud 38s linear infinite}.cd-cl.b{animation-duration:55s;animation-delay:-20s}
-.cd-gull{animation:gull 17s linear infinite;transform:translate(-30px,52px)}
-.cd-sail{animation:sail 34s linear infinite;transform:translate(-70px,152px)}
+.cd-gull{animation:gull 12s linear infinite;transform:translate(195px,34px)}
+.cd-sail{animation:sail 30s linear infinite;transform:translate(-70px,152px)}
 .cd-bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 .cd-w1{--s:-176px;animation:wave 7s linear infinite}.cd-w1.slow{--s:-180px;animation-duration:11s;animation-direction:reverse}
 .cd-w2{--s:-168px;animation:wave 9s linear infinite reverse}
 .hb{animation:bob 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 .hw{animation:sway 4.5s ease-in-out infinite alternate}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-2.2deg)}50%{transform:translateY(-3px) rotate(2.2deg)}}
-@keyframes sail{from{transform:translate(-70px,152px)}to{transform:translate(400px,152px)}}
+@keyframes sail{0%{transform:translate(-70px,152px);opacity:0}8%{opacity:1}90%{opacity:1}100%{transform:translate(262px,152px);opacity:0}}
 @keyframes wave{from{transform:translateX(0)}to{transform:translateX(var(--s))}}
 @keyframes sway{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
 @keyframes cloud{from{transform:translateX(-90px)}to{transform:translateX(420px)}}
-@keyframes gull{0%{transform:translate(-30px,56px)}50%{transform:translate(190px,34px)}100%{transform:translate(400px,52px)}}
+@keyframes gull{0%{transform:translate(195px,34px);opacity:0}12%{opacity:1}50%{transform:translate(290px,22px)}88%{opacity:1}100%{transform:translate(400px,40px);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes cdpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.cd *,.hb,.hw{animation:none!important}}
+
+.cd-palm{transform-origin:323px 134px;animation:palm 3.8s ease-in-out infinite alternate}
+.hp{transform-origin:328px 136px;animation:palm 3.8s ease-in-out infinite alternate}
+@keyframes palm{from{transform:rotate(-2.6deg) skewX(-1deg)}to{transform:rotate(3deg) skewX(1.5deg)}}
+.cd-t{max-width:52%}
+.sy{font-weight:800;font-size:.85rem}.sy.ok{color:#2E8B5C}.sy.bad{color:#B5481F}
+.sync-man{margin:12px 0 4px}.sync-man summary{font-weight:700;color:var(--muted);cursor:pointer;font-size:.88rem}
+@media (prefers-reduced-motion:reduce){.cd-palm,.hp{animation:none!important}}
