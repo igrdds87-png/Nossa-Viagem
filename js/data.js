@@ -1,7 +1,7 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 4,
+  sv: 5,
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
   legs: [
@@ -15,7 +15,29 @@ window.SEED = {
     "cia": "LATAM",
     "codigo": "UEJUUU",
     "obs": "LA3967 Macapá 12:35 → Guarulhos 16:40. Troca de avião (55 min). LA3376 Guarulhos 17:35 → Recife 20:40. Duração total 8h05.",
-    "id": "L1"
+    "id": "L1",
+    "eticket": "9572295427784",
+    "trechos": [
+      {
+        "voo": "LA3967",
+        "de": "Macapá (MCP)",
+        "h1": "12:35",
+        "para": "São Paulo (GRU)",
+        "h2": "16:40",
+        "dur": "4h05"
+      },
+      {
+        "troca": "Troca de avião em Guarulhos · 55 min"
+      },
+      {
+        "voo": "LA3376",
+        "de": "São Paulo (GRU)",
+        "h1": "17:35",
+        "para": "Recife (REC)",
+        "h2": "20:40",
+        "dur": "3h05"
+      }
+    ]
   },
   {
     "tipo": "hotel",
@@ -51,7 +73,8 @@ window.SEED = {
     "cia": "",
     "codigo": "",
     "obs": "Rua Manoel Paulino Júnior, Tambauzinho. Check-in às 14h00.",
-    "id": "L4"
+    "id": "L4",
+    "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa"
   },
   {
     "tipo": "volta",
@@ -63,7 +86,39 @@ window.SEED = {
     "cia": "GOL",
     "codigo": "UVFZZX",
     "obs": "G3 1701 Recife 16:55 → Brasília 19:35. G3 1732 Brasília 21:20 → Belém 23:40. G3 1732 Belém 00:30 (sáb 16/01) → Macapá 01:30. Bagagem despachada não incluída (tarifa Light).",
-    "id": "L5"
+    "id": "L5",
+    "trechos": [
+      {
+        "voo": "G3 1701",
+        "de": "Recife (REC)",
+        "h1": "16:55",
+        "para": "Brasília (BSB)",
+        "h2": "19:35",
+        "dur": "2h40"
+      },
+      {
+        "troca": "Troca de aeronave em Brasília"
+      },
+      {
+        "voo": "G3 1732",
+        "de": "Brasília (BSB)",
+        "h1": "21:20",
+        "para": "Belém (BEL)",
+        "h2": "23:40",
+        "dur": "2h20"
+      },
+      {
+        "troca": "Troca de aeronave em Belém"
+      },
+      {
+        "voo": "G3 1732",
+        "de": "Belém (BEL)",
+        "h1": "00:30 (sáb 16/01)",
+        "para": "Macapá (MCP)",
+        "h2": "01:30",
+        "dur": "1h"
+      }
+    ]
   },
   {
     "id": "L6",
@@ -498,6 +553,43 @@ window.SEED = {
       }
     ]
   }
+],
+  steps: [
+  {
+    "id": "S1",
+    "titulo": "Chegamos ao aeroporto de Macapá",
+    "sub": "Voo LA3967 às 12:35 · localizador UEJUUU",
+    "btn": "Chegamos"
+  },
+  {
+    "id": "S2",
+    "titulo": "Embarcamos em Macapá",
+    "sub": "Decolagem às 12:35 rumo a São Paulo",
+    "btn": "Embarcamos"
+  },
+  {
+    "id": "S3",
+    "titulo": "Chegamos em São Paulo (Guarulhos)",
+    "sub": "Pouso às 16:40 · troca de avião de 55 min",
+    "btn": "Chegamos"
+  },
+  {
+    "id": "S4",
+    "titulo": "Embarcamos para o Recife",
+    "sub": "LA3376 às 17:35 saindo de Guarulhos",
+    "btn": "Embarcamos"
+  },
+  {
+    "id": "S5",
+    "titulo": "Chegamos em Recife!",
+    "sub": "Pouso às 20:40 · Aeroporto dos Guararapes (REC)",
+    "btn": "Chegamos"
+  }
+],
+  notas: [
+  "Passeio de barco na Praia do Seixas (07/01): chegar às 08h30. JÁ PAGO. Levar toalha, sacola para roupa molhada e muda seca.",
+  "Museu de História da Paraíba (08/01): visita mediada gratuita às 11h00. Levar documento.",
+  "Passeio Litoral Sul (11/01): a van busca no apartamento entre 08h00 e 09h00. Acordar às 07h00."
 ],
   res: [
   {

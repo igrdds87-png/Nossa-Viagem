@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '17';
+const VERSION = '18';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -88,7 +88,7 @@ let S = load();
 const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
 
 function seed() {
-  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 30);
+  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 40);
   let ord = 0;
   return {
     v: 1, sv: D.sv, t: now(), setup: false, me: null,
@@ -99,7 +99,8 @@ function seed() {
     days: D.days.map((d, i) => ({ t, n: i + 1, titulo: d.titulo, data: d.data, id: d.id, itens: d.itens.map((it, j) => ({ t, ord: j, done: false, ...it })) })),
     exp: [],
     pack: D.pack.map(([cat, label], i) => ({ id: 'P' + (i + 1), t, ord: i, cat, label, on: false })),
-    res: (D.res || []).map(r => ({ t, ...r }))
+    res: (D.res || []).map(r => ({ t, ...r })),
+    steps: (D.steps || []).map(x => ({ id: x.id, done: false, t }))
   };
 }
 function migrate(r) {
@@ -108,7 +109,7 @@ function migrate(r) {
   const OLD_L = ['Voo até Recife', 'Noite em Recife', 'Ônibus Recife → João Pessoa', 'Hospedagem em João Pessoa', 'Volta para casa'], OLD_D = ['Macapá → Recife', 'Recife → João Pessoa'];
   (r.legs || []).forEach(l => { if (!keepL.has(l.id) && OLD_L.includes(l.titulo) && !l.del) { l.del = true; l.t = tn; } });
   (r.days || []).forEach(d => { if (!keepD.has(d.id) && OLD_D.includes(d.titulo) && !d.del) { d.del = true; d.t = tn; } });
-  r.legs = mergeList(r.legs, n.legs); r.res = mergeList(r.res, n.res);
+  r.legs = mergeList(r.legs, n.legs); r.res = mergeList(r.res, n.res); r.steps = mergeList(r.steps, n.steps);
   r.days = r.days || [];
   n.days.forEach(nd => {
     const od = r.days.find(d => d.id === nd.id);
@@ -138,7 +139,7 @@ function mergeList(a, b) {
   return [...m.values()];
 }
 function mergeAll(o) {
-  ['legs', 'exp', 'pack', 'res'].forEach(k => { S[k] = mergeList(S[k], o[k]); });
+  ['legs', 'exp', 'pack', 'res', 'steps'].forEach(k => { S[k] = mergeList(S[k], o[k]); });
   const dm = new Map();
   [...S.days, ...(o.days || [])].forEach(d => {
     const p = dm.get(d.id);
@@ -316,7 +317,7 @@ function render() {
   $('#hello').textContent = `Oi, ${S.me}!`; $('#meav').innerHTML = av(S.me, 40);
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   const v = $('#view');
-  const html = { home: viewHome, money: viewMoney, trip: viewTrip, bag: viewBag }[ui.tab]();
+  const html = { home: viewHome, money: viewMoney, trip: viewTrip, dados: viewDados, bag: viewBag }[ui.tab]();
   v.innerHTML = html;
 }
 
@@ -348,9 +349,7 @@ function viewHome() {
   <section class="hero">${HERO}</section>
   <div class="ttl"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p><span class="stat">${esc(tripStatus())}</span></div>
 
-  <h2 class="sec">O caminho</h2>
-  <div class="timeline">${legsSorted().map(legHtml).join('')}</div>
-  <button class="btn ghost" data-act="leg-new">+ Adicionar etapa</button>
+  ${stepperHtml()}
 
   <h2 class="sec">Dinheiro da viagem</h2>
   <div class="card" data-act="go-money" style="cursor:pointer">
@@ -360,14 +359,59 @@ function viewHome() {
     <div class="muted" style="font-size:.85rem;font-weight:700">Gastamos ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
   </div>
 
-  <h2 class="sec">Próximo no roteiro</h2>
-  ${nx ? `<div class="card" data-act="go-trip" style="cursor:pointer"><b>${esc(nx.it.titulo)}</b>
-    <div class="muted" style="font-size:.85rem;margin-top:3px;font-weight:700">Dia ${nx.d.n}${nx.d.data ? ' · ' + fmtD(nx.d.data) : ''}${nx.it.hora ? ' · ' + esc(nx.it.hora) : ''}</div>
-    ${nx.it.local ? `<div class="it-a"><a class="btn" href="${mapsUrl(nx.it.local)}" target="_blank" rel="noopener">📍 Maps</a><a class="btn" href="${uberUrl(nx.it.local)}" target="_blank" rel="noopener">🚗 Uber</a></div>` : ''}</div>`
-    : `<div class="card">${empty('Nada pendente. Adicione itens no Roteiro.')}</div>`}
-
   <h2 class="sec">Pra não perder em João Pessoa</h2>
   <div class="card">${SPOTS.map(p => `<div class="spot"><div class="em">${p[0]}</div><div><b>${esc(p[1])}</b><small>${esc(p[2])}</small><a class="btn sm" href="${mapsUrl(p[3])}" target="_blank" rel="noopener">📍 Ver no Maps</a></div></div>`).join('')}</div>`;
+}
+/* ----- passo a passo da ida + roteiro do dia ----- */
+const stepDef = id => (window.SEED.steps || []).find(x => x.id === id);
+const stepsList = () => (window.SEED.steps || []).map(d => ({ ...d, ...(S.steps || []).find(x => x.id === d.id) }));
+const arrived = () => { const s = stepsList(); return s.length && s[s.length - 1].done; };
+function todayDay() {
+  const iso = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  return daysSorted().find(d => d.data === iso) || (nextItem() || {}).d || daysSorted()[0];
+}
+function stepperHtml() {
+  const st = stepsList();
+  if (!st.length || (arrived() && !ui.showSteps)) return dayListHtml();
+  const cur = st.findIndex(x => !x.done), done = st.filter(x => x.done).length;
+  return `<h2 class="sec">Passo a passo da ida <small>${done}/${st.length}</small></h2>
+  <div class="card stp">${st.map((x, i) => `<div class="sp ${x.done ? 'ok' : i === cur ? 'now' : ''}">
+    <button class="sp-d" data-act="step" data-id="${x.id}" aria-label="${x.done ? 'Desfazer' : 'Marcar'}">${x.done ? '✓' : i + 1}</button>
+    <div class="sp-b"><b>${esc(x.titulo)}</b><small>${esc(x.sub)}</small>${i === cur ? `<button class="btn primary sm" data-act="step" data-id="${x.id}">✓ ${esc(x.btn)}</button>` : ''}</div></div>`).join('')}
+  ${arrived() ? '<button class="btn ghost" data-act="steps-hide" style="margin-top:8px">Ver o roteiro de hoje</button>' : ''}</div>`;
+}
+function dayListHtml() {
+  const d = todayDay(); if (!d) return '';
+  const its = itemsOf(d), left = its.filter(i => !i.done).length;
+  return `<h2 class="sec">Roteiro de hoje <small>Dia ${d.n}${d.data ? ' · ' + fmtS(d.data) : ''}</small></h2>
+  <div class="card dl"><div class="dl-t">${esc(d.titulo || 'Dia ' + d.n)} <span class="muted">${left ? left + ' por fazer' : 'tudo feito 🎉'}</span></div>
+  ${its.map(i => `<div class="dl-i ${i.done ? 'done' : ''}"><button class="ck" data-act="it-toggle" data-id="${i.id}">${i.done ? '✓' : ''}</button>
+    <div class="dl-b" data-act="go-trip"><b>${esc(i.titulo)}</b><small>${i.hora ? esc(i.hora) : ''}${i.hora && i.local ? ' · ' : ''}${i.local ? esc(i.local.split(',')[0]) : ''}</small></div></div>`).join('') || '<div class="muted" style="padding:8px 0">Dia livre.</div>'}
+  <div class="btns" style="margin-top:10px"><button class="btn" data-act="go-trip">Roteiro completo</button><button class="btn" data-act="steps-show">Ver passo a passo</button></div></div>`;
+}
+
+/* ----- aba Dados da viagem ----- */
+function viewDados() {
+  const legs = legsSorted(), cp = (v, t) => `<button class="copy" data-act="copy" data-v="${esc(v)}">${esc(t || v)} ⧉</button>`;
+  const card = l => `<article class="card dd">
+    <div class="dd-h"><span class="dd-i">${ICON[l.tipo] || '📍'}</span><div><b>${esc(l.titulo)}</b><small>${l.data ? fmtD(l.data) : 'data a definir'}${l.hora ? ' · ' + esc(l.hora) : ''}${l.cia ? ' · ' + esc(l.cia) : ''}</small></div>
+      <button class="btn sm" data-act="leg-edit" data-id="${l.id}">Editar</button></div>
+    ${l.codigo ? `<div class="dd-c"><span class="lbl">Localizador</span>${cp(l.codigo)}</div>` : ''}
+    ${l.eticket ? `<div class="dd-c"><span class="lbl">E-ticket</span>${cp(l.eticket)}</div>` : ''}
+    ${(l.trechos || []).length ? `<div class="tr">${l.trechos.map(t => t.troca ? `<div class="tr-x">⇄ ${esc(t.troca)}</div>` : `<div class="tr-v"><div class="tr-r"><b>${esc(t.h1)}</b><span>${esc(t.de)}</span></div><div class="tr-m">${esc(t.voo)} · ${esc(t.dur)}</div><div class="tr-r"><b>${esc(t.h2)}</b><span>${esc(t.para)}</span></div></div>`).join('')}</div>` : ''}
+    ${l.obs && !(l.trechos || []).length ? `<p class="muted dd-o">${esc(l.obs)}</p>` : ''}
+    ${l.local ? `<div class="it-a"><a class="btn" href="${placeUrl(l)}" target="_blank" rel="noopener">📍 Maps</a><a class="btn" href="${uberUrl(l.local)}" target="_blank" rel="noopener">🚗 Uber</a></div>` : ''}
+  </article>`;
+  return `<h2 class="sec" style="margin-top:6px">Dados da viagem</h2>
+  <p class="muted" style="margin:-4px 2px 14px;font-weight:600">${esc(S.trip.origem)} → ${esc(S.trip.destino)} · ${legs.filter(l => l.data).length ? fmtS(legs.filter(l => l.data)[0].data) + ' a ' + fmtS(legs.filter(l => l.data).slice(-1)[0].data) : ''} · 2 viajantes (Igor e Júlia)</p>
+  ${legs.map(card).join('')}
+  <button class="btn ghost" data-act="leg-new">+ Adicionar etapa</button>
+  <h2 class="sec">No aeroporto</h2>
+  <div class="card"><div class="spot"><div class="em">🪪</div><div><b>Documento oficial com foto</b><small>De cada um, para embarcar.</small></div></div>
+  <div class="spot"><div class="em">🎫</div><div><b>Localizador e e-ticket</b><small>Ida: UEJUUU (LATAM). Volta: UVFZZX (GOL). Copie nos cartões acima.</small></div></div>
+  <div class="spot"><div class="em">🧳</div><div><b>Bagagem</b><small>Na volta (GOL, tarifa Light) a bagagem despachada não está incluída.</small></div></div></div>
+  <h2 class="sec">Lembretes da viagem</h2>
+  <div class="card">${(window.SEED.notas || []).map(n => `<div class="spot"><div class="em">📌</div><div><small style="margin:0;color:var(--ink);font-weight:600">${esc(n)}</small></div></div>`).join('')}</div>`;
 }
 function legHtml(l) {
   return `<article class="leg" data-act="leg-edit" data-id="${l.id}"><div class="dot">${ICON[l.tipo] || '📍'}</div><div class="leg-b">
@@ -652,6 +696,9 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'settings': openSettings(); break;
     case 'music': Music.toggle(); break;
+    case 'step': go(() => { const x = S.steps.find(s => s.id === id); if (x) { x.done = !x.done; touch(x); if (x.done && id === (window.SEED.steps.slice(-1)[0] || {}).id) ui.showSteps = false; } }); break;
+    case 'steps-hide': ui.showSteps = false; render(); break;
+    case 'steps-show': ui.showSteps = true; render(); break;
     case 'go-money': ui.tab = 'money'; render(); window.scrollTo(0, 0); break;
     case 'go-trip': ui.tab = 'trip'; render(); window.scrollTo(0, 0); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.v).then(() => toast('Copiado ✔')).catch(() => toast('Não consegui copiar')); break;
