@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '10';
+const VERSION = '11';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -660,6 +660,7 @@ function runIntro() {
   const el = $('#intro'); if (!el) return;
   introTimers.forEach(clearTimeout); introTimers = [];
   skyTheme(false);
+  { const H = Math.max(innerHeight, (screen && screen.height) || 0, document.documentElement.clientHeight); el.style.height = (H + 260) + 'px'; }
   el.className = ''; el.hidden = false; el.style.display = ''; el.setAttribute('aria-hidden', 'false');
   void el.offsetWidth;
   const at = (ms, fn) => introTimers.push(setTimeout(fn, ms));
