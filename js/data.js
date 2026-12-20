@@ -1,7 +1,7 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 2,
+  sv: 3,
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
   legs: [
@@ -14,7 +14,7 @@ window.SEED = {
     "hora": "12:00",
     "cia": "",
     "codigo": "",
-    "obs": "Companhia e localizador ainda não preenchidos.",
+    "obs": "Saída de Macapá às 12:00 e chegada em Recife por volta das 20:30 (confirmar). Companhia e localizador ainda não preenchidos.",
     "id": "L1"
   },
   {
@@ -22,11 +22,11 @@ window.SEED = {
     "titulo": "Noite em Recife",
     "de": "",
     "para": "Recife",
-    "data": "",
-    "hora": "",
+    "data": "2027-01-05",
+    "hora": "20:30",
     "cia": "",
     "codigo": "",
-    "obs": "Dormir em Recife e pegar o ônibus no dia seguinte.",
+    "obs": "Chegada e descanso no hotel de Recife. Hotel ainda não informado.",
     "id": "L2"
   },
   {
@@ -34,7 +34,7 @@ window.SEED = {
     "titulo": "Ônibus Recife → João Pessoa",
     "de": "Recife",
     "para": "João Pessoa",
-    "data": "2027-01-05",
+    "data": "2027-01-06",
     "hora": "",
     "cia": "",
     "codigo": "",
@@ -46,7 +46,7 @@ window.SEED = {
     "titulo": "Apartamento em Tambauzinho",
     "de": "",
     "para": "João Pessoa",
-    "data": "2027-01-05",
+    "data": "2027-01-06",
     "hora": "14:00",
     "cia": "",
     "codigo": "",
@@ -70,8 +70,52 @@ window.SEED = {
   {
     "id": "D1",
     "n": 1,
-    "titulo": "Chegada em João Pessoa",
+    "titulo": "Macapá → Recife",
     "data": "2027-01-05",
+    "itens": [
+      {
+        "titulo": "Voo Macapá → Recife",
+        "hora": "12:00",
+        "local": "Aeroporto Internacional de Macapá",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Companhia e localizador ainda não preenchidos.",
+        "id": "D1I1"
+      },
+      {
+        "titulo": "Chegada em Recife",
+        "hora": "~20:30",
+        "local": "Aeroporto Internacional do Recife, Recife",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Horário de chegada a confirmar.",
+        "id": "D1I2"
+      },
+      {
+        "titulo": "Ir para o hotel",
+        "hora": "Noite",
+        "local": "",
+        "cat": "uber",
+        "custo": 0,
+        "obs": "Hotel em Recife ainda não informado.",
+        "id": "D1I3"
+      },
+      {
+        "titulo": "Check-in e descanso em Recife",
+        "hora": "Noite",
+        "local": "",
+        "cat": "hospedagem",
+        "custo": 0,
+        "obs": "Dormir cedo: no outro dia sai o ônibus para João Pessoa.",
+        "id": "D1I4"
+      }
+    ]
+  },
+  {
+    "id": "D2",
+    "n": 2,
+    "titulo": "Recife → João Pessoa",
+    "data": "2027-01-06",
     "itens": [
       {
         "titulo": "Ônibus Recife (TIP) → João Pessoa",
@@ -80,7 +124,7 @@ window.SEED = {
         "cat": "transporte",
         "custo": 0,
         "obs": "Segue até a Rodoviária de João Pessoa. Custo: passagem.",
-        "id": "D1I1"
+        "id": "D2I1"
       },
       {
         "titulo": "Almoço no Manaíra Shopping",
@@ -89,7 +133,7 @@ window.SEED = {
         "cat": "comida",
         "custo": 0,
         "obs": "Depois da rodoviária, esperando o check-in.",
-        "id": "D1I2"
+        "id": "D2I2"
       },
       {
         "titulo": "Check-in no apartamento e compras no supermercado",
@@ -98,7 +142,7 @@ window.SEED = {
         "cat": "hospedagem",
         "custo": 0,
         "obs": "Apartamento em Tambauzinho. Compras iniciais no supermercado.",
-        "id": "D1I3"
+        "id": "D2I3"
       },
       {
         "titulo": "Feirinha de Artesanato de Tambaú",
@@ -107,7 +151,7 @@ window.SEED = {
         "cat": "passeio",
         "custo": 0,
         "obs": "",
-        "id": "D1I4"
+        "id": "D2I4"
       },
       {
         "titulo": "Letreiro João Pessoa (fotos)",
@@ -116,7 +160,7 @@ window.SEED = {
         "cat": "passeio",
         "custo": 0,
         "obs": "",
-        "id": "D1I5"
+        "id": "D2I5"
       },
       {
         "titulo": "Jantar na Pizza Mestre",
@@ -125,16 +169,9 @@ window.SEED = {
         "cat": "comida",
         "custo": 0,
         "obs": "",
-        "id": "D1I6"
+        "id": "D2I6"
       }
     ]
-  },
-  {
-    "id": "D2",
-    "n": 2,
-    "titulo": "Dia livre (a definir)",
-    "data": "2027-01-06",
-    "itens": []
   },
   {
     "id": "D3",

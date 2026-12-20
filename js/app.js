@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '15';
+const VERSION = '16';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -88,7 +88,7 @@ let S = load();
 const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
 
 function seed() {
-  const D = window.SEED, t = Date.UTC(2026, 11, 20);
+  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 0);
   let ord = 0;
   return {
     v: 1, sv: D.sv, t: now(), setup: false, me: null,
@@ -109,7 +109,15 @@ function migrate(r) {
   (r.legs || []).forEach(l => { if (!keepL.has(l.id) && OLD_L.includes(l.titulo) && !l.del) { l.del = true; l.t = tn; } });
   (r.days || []).forEach(d => { if (!keepD.has(d.id) && OLD_D.includes(d.titulo) && !d.del) { d.del = true; d.t = tn; } });
   r.legs = mergeList(r.legs, n.legs);
-  const have = new Set((r.days || []).map(d => d.id)); (r.days = r.days || []).push(...n.days.filter(d => !have.has(d.id)));
+  r.days = r.days || [];
+  n.days.forEach(nd => {
+    const od = r.days.find(d => d.id === nd.id);
+    if (!od) { r.days.push(nd); return; }
+    if ((od.t || 0) < nd.t) { od.titulo = nd.titulo; od.data = nd.data; od.t = nd.t; }
+    const ids = new Set(nd.itens.map(i => i.id));
+    (od.itens || []).forEach(i => { if (/^D\d+I\d+$/.test(i.id) && !ids.has(i.id) && !i.del) { i.del = true; i.t = tn; } });
+    od.itens = mergeList(od.itens, nd.itens);
+  });
   r.days.filter(d => !d.del).sort((a, b) => ((a.data || '9') + String(a.n).padStart(3, '0')).localeCompare((b.data || '9') + String(b.n).padStart(3, '0'))).forEach((d, i) => { if (d.n !== i + 1) { d.n = i + 1; d.t = tn; } });
   r.sv = D.sv; r.t = tn;
   try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { }
