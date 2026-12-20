@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '11';
+const VERSION = '12';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -590,6 +590,7 @@ document.addEventListener('click', ev => {
 
   switch (act) {
     case 'settings': openSettings(); break;
+    case 'music': Music.toggle(); break;
     case 'go-money': ui.tab = 'money'; render(); window.scrollTo(0, 0); break;
     case 'go-trip': ui.tab = 'trip'; render(); window.scrollTo(0, 0); break;
     case 'copy': navigator.clipboard?.writeText(a.dataset.v).then(() => toast('Copiado ✔')).catch(() => toast('Não consegui copiar')); break;
@@ -653,6 +654,66 @@ document.addEventListener('click', ev => {
 });
 
 /* =====================================================
+   MUSIQUINHA (sintetizada na hora: baião/xote instrumental)
+   ===================================================== */
+const Music = (() => {
+  let ctx, master, timer, step = 0, next = 0, on = false;
+  const E = 60 / 104 / 2, mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const MEL = [[74,0,71,74,79,0,76,74],[72,0,69,72,77,0,76,72],[76,0,72,76,79,0,76,72],[74,0,71,67,69,71,74,0],
+               [71,74,76,0,79,0,76,74],[72,76,77,0,76,72,69,0],[72,0,76,79,76,0,72,76],[74,0,71,69,67,0,0,0]];
+  const CH = [[55,59,62],[53,57,60],[52,55,60],[55,59,62],[55,59,62],[53,57,60],[52,55,60],[55,59,62]];
+  const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  function acc(m, t, d, v) {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+    const g = ctx.createGain(); env(g, t, 0.04, d, v);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.2; lg.gain.value = 9; lfo.connect(lg);
+    [-7, 7].forEach(c => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.detune.value = c; lg.connect(o.detune); o.connect(lp); o.start(t); o.stop(t + d + 0.05); });
+    lfo.start(t); lfo.stop(t + d + 0.05); lp.connect(g); g.connect(master);
+  }
+  function thump(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.16); env(g, t, 0.005, 0.22, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.25); }
+  function tri(t, v) { const g = ctx.createGain(); env(g, t, 0.002, 0.14, v); g.connect(master); [4100, 6150, 8300].forEach((f, k) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 0.16); }); }
+  function stab(ms, t, v) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300; const g = ctx.createGain(); env(g, t, 0.01, 0.22, v); ms.forEach(m => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m + 12); o.connect(lp); o.start(t); o.stop(t + 0.25); }); lp.connect(g); g.connect(master); }
+  function bass(m, t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mf(m - 12); env(g, t, 0.01, 0.4, v); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.45); }
+  function sched(s, t) {
+    const bar = Math.floor(s / 8) % 8, i = s % 8, ch = CH[bar], n = MEL[bar][i];
+    if (i === 0) { thump(t, 0.9); bass(ch[0], t, 0.5); }
+    if (i === 3) thump(t, 0.5);
+    if (i === 4) { thump(t, 0.7); bass(ch[0] === 55 ? 55 : ch[0], t, 0.35); }
+    tri(t, i % 2 ? 0.1 : 0.05);
+    if (i === 1 || i === 3 || i === 5 || i === 7) stab(ch, t, 0.07);
+    if (n) acc(n, t, E * 1.9, 0.16);
+  }
+  function tick() { while (next < ctx.currentTime + 0.3) { sched(step, next); next += E; step++; } }
+  function start() {
+    if (on) return;
+    try {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        master = ctx.createGain(); master.gain.value = 0;
+        const dl = ctx.createDelay(); dl.delayTime.value = 0.3; const fb = ctx.createGain(); fb.gain.value = 0.28; const wet = ctx.createGain(); wet.gain.value = 0.35;
+        master.connect(ctx.destination); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(ctx.destination);
+      }
+      ctx.resume(); on = true; next = ctx.currentTime + 0.1;
+      master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0.22, ctx.currentTime, 0.8);
+      clearInterval(timer); timer = setInterval(tick, 50);
+    } catch (e) { on = false; }
+    ui_();
+  }
+  function stop() {
+    if (!ctx) return; on = false;
+    master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+    setTimeout(() => { if (!on) { clearInterval(timer); timer = 0; ctx.suspend(); } }, 700); ui_();
+  }
+  function ui_() { const b = document.getElementById('musicbtn'); if (b) { b.textContent = on ? '🎶' : '🔇'; b.setAttribute('aria-pressed', on); } }
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); } else if (on) { ctx.resume(); next = ctx.currentTime + 0.1; } });
+  return {
+    auto() { let m = null; try { m = localStorage.getItem('nv_music'); } catch (e) { } if (m !== '0') start(); else ui_(); },
+    toggle() { const will = !on; try { localStorage.setItem('nv_music', will ? '1' : '0'); } catch (e) { } will ? start() : stop(); },
+    get on() { return on; }, ui: ui_
+  };
+})();
+
+/* =====================================================
    ABERTURA DE CINEMA
    ===================================================== */
 let introTimers = [], raf = 0;
@@ -674,7 +735,7 @@ function runIntro() {
   function finish() {
     introTimers.forEach(clearTimeout); introTimers = [];
     try { sessionStorage.setItem('nv_intro', '1'); } catch (e) { }
-    el.classList.add('out'); skyTheme(true);
+    el.classList.add('out'); skyTheme(true); Music.auto();
     $('#app').hidden = false; render();
     setTimeout(() => { el.style.display = 'none'; el.setAttribute('aria-hidden', 'true'); cancelAnimationFrame(raf); }, 1000);
   }
@@ -714,5 +775,6 @@ function boot() {
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__nvr) { window.__nvr = 1; location.reload(); } });
   }
 }
+Music.ui();
 boot();
 })();
