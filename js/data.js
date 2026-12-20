@@ -1,29 +1,400 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
-// Datas e horários ficam em branco de propósito: preencha pelo app (toque na etapa).
+// Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
+  sv: 2,
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
   legs: [
-    { tipo: 'voo', titulo: 'Voo até Recife', de: 'Macapá', para: 'Recife', data: '', hora: '', cia: '', codigo: '', obs: 'Chegada pelo aeroporto do Recife.' },
-    { tipo: 'hotel', titulo: 'Noite em Recife', de: '', para: 'Recife', data: '', hora: '', cia: '', codigo: '', obs: 'Dormir em Recife e pegar o ônibus no dia seguinte.' },
-    { tipo: 'onibus', titulo: 'Ônibus Recife → João Pessoa', de: 'Recife', para: 'João Pessoa', data: '', hora: '', cia: '', codigo: '', obs: 'Sair da Rodoviária do Recife (TIP) e chegar na Rodoviária de João Pessoa.' },
-    { tipo: 'hotel', titulo: 'Hospedagem em João Pessoa', de: '', para: 'João Pessoa', data: '', hora: '', cia: '', codigo: '', obs: '' },
-    { tipo: 'volta', titulo: 'Volta para casa', de: 'João Pessoa', para: 'Macapá', data: '', hora: '', cia: '', codigo: '', obs: '' }
-  ],
+  {
+    "tipo": "voo",
+    "titulo": "Voo Macapá → Recife",
+    "de": "Macapá",
+    "para": "Recife",
+    "data": "2027-01-05",
+    "hora": "12:00",
+    "cia": "",
+    "codigo": "",
+    "obs": "Companhia e localizador ainda não preenchidos.",
+    "id": "L1"
+  },
+  {
+    "tipo": "hotel",
+    "titulo": "Noite em Recife",
+    "de": "",
+    "para": "Recife",
+    "data": "",
+    "hora": "",
+    "cia": "",
+    "codigo": "",
+    "obs": "Dormir em Recife e pegar o ônibus no dia seguinte.",
+    "id": "L2"
+  },
+  {
+    "tipo": "onibus",
+    "titulo": "Ônibus Recife → João Pessoa",
+    "de": "Recife",
+    "para": "João Pessoa",
+    "data": "2027-01-05",
+    "hora": "",
+    "cia": "",
+    "codigo": "",
+    "obs": "Sair da Rodoviária do Recife (TIP) e chegar na Rodoviária de João Pessoa.",
+    "id": "L3"
+  },
+  {
+    "tipo": "hotel",
+    "titulo": "Apartamento em Tambauzinho",
+    "de": "",
+    "para": "João Pessoa",
+    "data": "2027-01-05",
+    "hora": "14:00",
+    "cia": "",
+    "codigo": "",
+    "obs": "Rua Manoel Paulino Júnior, Tambauzinho. Check-in às 14h00.",
+    "id": "L4"
+  },
+  {
+    "tipo": "volta",
+    "titulo": "Volta para casa",
+    "de": "João Pessoa",
+    "para": "Macapá",
+    "data": "2027-01-15",
+    "hora": "15:00",
+    "cia": "",
+    "codigo": "",
+    "obs": "",
+    "id": "L5"
+  }
+],
   days: [
-    { titulo: 'Macapá → Recife', data: '', itens: [
-      { titulo: 'Voo para Recife', hora: '', local: 'Aeroporto Internacional do Recife', cat: 'transporte', custo: 0, obs: '' },
-      { titulo: 'Ir para o hotel', hora: '', local: '', cat: 'uber', custo: 0, obs: '' },
-      { titulo: 'Check-in em Recife', hora: '', local: '', cat: 'hospedagem', custo: 0, obs: '' },
-      { titulo: 'Jantar', hora: '', local: '', cat: 'comida', custo: 0, obs: '' }
-    ] },
-    { titulo: 'Recife → João Pessoa', data: '', itens: [
-      { titulo: 'Café da manhã', hora: '', local: '', cat: 'comida', custo: 0, obs: '' },
-      { titulo: 'Ir para a rodoviária', hora: '', local: 'Rodoviária do Recife (TIP)', cat: 'uber', custo: 0, obs: '' },
-      { titulo: 'Ônibus para João Pessoa', hora: '', local: '', cat: 'transporte', custo: 0, obs: '' },
-      { titulo: 'Check-in em João Pessoa', hora: '', local: '', cat: 'hospedagem', custo: 0, obs: '' }
-    ] }
-  ],
+  {
+    "id": "D1",
+    "n": 1,
+    "titulo": "Chegada em João Pessoa",
+    "data": "2027-01-05",
+    "itens": [
+      {
+        "titulo": "Ônibus Recife (TIP) → João Pessoa",
+        "hora": "Manhã",
+        "local": "Rodoviária do Recife (TIP), Recife",
+        "cat": "transporte",
+        "custo": 0,
+        "obs": "Segue até a Rodoviária de João Pessoa. Custo: passagem.",
+        "id": "D1I1"
+      },
+      {
+        "titulo": "Almoço no Manaíra Shopping",
+        "hora": "até 14:00",
+        "local": "Manaíra Shopping, Av. Gov. Flávio Ribeiro Coutinho, 805, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Depois da rodoviária, esperando o check-in.",
+        "id": "D1I2"
+      },
+      {
+        "titulo": "Check-in no apartamento e compras no supermercado",
+        "hora": "14:00",
+        "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa",
+        "cat": "hospedagem",
+        "custo": 0,
+        "obs": "Apartamento em Tambauzinho. Compras iniciais no supermercado.",
+        "id": "D1I3"
+      },
+      {
+        "titulo": "Feirinha de Artesanato de Tambaú",
+        "hora": "Fim de tarde",
+        "local": "Feirinha de Artesanato de Tambaú, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "",
+        "id": "D1I4"
+      },
+      {
+        "titulo": "Letreiro João Pessoa (fotos)",
+        "hora": "Noite",
+        "local": "Letreiro João Pessoa, Tambaú, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "",
+        "id": "D1I5"
+      },
+      {
+        "titulo": "Jantar na Pizza Mestre",
+        "hora": "Noite",
+        "local": "Pizza Mestre, Rua Maria Loureiro Franca, 45, Cabo Branco, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "",
+        "id": "D1I6"
+      }
+    ]
+  },
+  {
+    "id": "D2",
+    "n": 2,
+    "titulo": "Dia livre (a definir)",
+    "data": "2027-01-06",
+    "itens": []
+  },
+  {
+    "id": "D3",
+    "n": 3,
+    "titulo": "Praia do Seixas",
+    "data": "2027-01-07",
+    "itens": [
+      {
+        "titulo": "Passeio de barco nas Piscinas Naturais do Seixas",
+        "hora": "08:30",
+        "local": "Praia do Seixas, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "JÁ PAGO. Levar toalha, sacola para roupa molhada e muda seca.",
+        "id": "D3I1"
+      },
+      {
+        "titulo": "Almoço livre",
+        "hora": "Almoço",
+        "local": "",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Na orla ou perto do apartamento (valor a definir na hora).",
+        "id": "D3I2"
+      },
+      {
+        "titulo": "Descanso no apartamento",
+        "hora": "Tarde",
+        "local": "",
+        "cat": "outros",
+        "custo": 0,
+        "obs": "R$ 0.",
+        "id": "D3I3"
+      },
+      {
+        "titulo": "Jantar e passeio na Vila Gastronômica",
+        "hora": "Noite",
+        "local": "Vila Gastronômica, Rua Joaquim Avundano, 76, Miramar, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "",
+        "id": "D3I4"
+      }
+    ]
+  },
+  {
+    "id": "D4",
+    "n": 4,
+    "titulo": "Centro Histórico",
+    "data": "2027-01-08",
+    "itens": [
+      {
+        "titulo": "Parque Zoobotânico Arruda Câmara (Bica)",
+        "hora": "09:00–10:30",
+        "local": "Parque Zoobotânico Arruda Câmara, Bica, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "",
+        "id": "D4I1"
+      },
+      {
+        "titulo": "Museu de História da Paraíba (Palácio da Redenção)",
+        "hora": "10:45–12:15",
+        "local": "Palácio da Redenção, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "Visita mediada gratuita às 11h00. Levar documento.",
+        "id": "D4I2"
+      },
+      {
+        "titulo": "Almoço no Vila do Porto",
+        "hora": "12:30–14:00",
+        "local": "Vila do Porto, Varadouro, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Vista para o Rio Sanhauá.",
+        "id": "D4I3"
+      },
+      {
+        "titulo": "Lojas do Centro e Praça Antenor Navarro",
+        "hora": "14:00–15:30",
+        "local": "Praça Antenor Navarro, João Pessoa",
+        "cat": "compras",
+        "custo": 0,
+        "obs": "Gratuito.",
+        "id": "D4I4"
+      },
+      {
+        "titulo": "Café e lanche no Arcos Café",
+        "hora": "15:30–16:25",
+        "local": "Arcos Café, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "",
+        "id": "D4I5"
+      },
+      {
+        "titulo": "Pôr do sol no Hotel Globo",
+        "hora": "16:30–17:30",
+        "local": "Hotel Globo, Varadouro, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "Gratuito. Chegar antes das 17h00.",
+        "id": "D4I6"
+      },
+      {
+        "titulo": "Volta para casa e fast food/delivery",
+        "hora": "Noite",
+        "local": "",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "No apartamento.",
+        "id": "D4I7"
+      }
+    ]
+  },
+  {
+    "id": "D5",
+    "n": 5,
+    "titulo": "Farol e Praia do Jacaré",
+    "data": "2027-01-09",
+    "itens": [
+      {
+        "titulo": "Farol do Cabo Branco, mirantes e falésias",
+        "hora": "08:00–08:30",
+        "local": "Farol do Cabo Branco, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "Gratuito.",
+        "id": "D5I1"
+      },
+      {
+        "titulo": "Almoço em Cabo Branco/Seixas",
+        "hora": "11:30–13:00",
+        "local": "",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Valor a definir.",
+        "id": "D5I2"
+      },
+      {
+        "titulo": "Descanso e banho no apartamento",
+        "hora": "13:30–15:00",
+        "local": "",
+        "cat": "outros",
+        "custo": 0,
+        "obs": "",
+        "id": "D5I3"
+      },
+      {
+        "titulo": "Praia do Jacaré (Cabedelo)",
+        "hora": "15:00–20:30",
+        "local": "Praia do Jacaré, Cabedelo, PB",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "Pôr do sol com Bolero de Ravel e jantar na beira do Rio Paraíba. Chegar ~15h30 para garantir mesa (TreeHouse Bar Lounge, Cibelly Mar, Jacaré Parque). Jantar mais Uber.",
+        "id": "D5I4"
+      }
+    ]
+  },
+  {
+    "id": "D6",
+    "n": 6,
+    "titulo": "Aquário e jantar especial",
+    "data": "2027-01-10",
+    "itens": [
+      {
+        "titulo": "Aquário Paraíba e Espaço das Aves",
+        "hora": "09:30–11:15",
+        "local": "Aquário Paraíba, Praia do Seixas, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "Sem ir à praia. Custo: ingresso.",
+        "id": "D6I1"
+      },
+      {
+        "titulo": "Passeio e almoço no Manaíra Shopping",
+        "hora": "11:45–14:30",
+        "local": "Manaíra Shopping, Av. Gov. Flávio Ribeiro Coutinho, 805, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "",
+        "id": "D6I2"
+      },
+      {
+        "titulo": "Descanso no apartamento",
+        "hora": "14:30–19:00",
+        "local": "",
+        "cat": "outros",
+        "custo": 0,
+        "obs": "R$ 0.",
+        "id": "D6I3"
+      },
+      {
+        "titulo": "Jantar especial no Ville des Plantes",
+        "hora": "19:30",
+        "local": "Ville des Plantes, Jardim Oceania, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "",
+        "id": "D6I4"
+      }
+    ]
+  },
+  {
+    "id": "D7",
+    "n": 7,
+    "titulo": "Litoral Sul",
+    "data": "2027-01-11",
+    "itens": [
+      {
+        "titulo": "Passeio Litoral Sul",
+        "hora": "08:00–09:00",
+        "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa",
+        "cat": "passeio",
+        "custo": 0,
+        "obs": "A van busca no apartamento entre 08h00 e 09h00. Acordar às 07h00.",
+        "id": "D7I1"
+      }
+    ]
+  },
+  {
+    "id": "D8",
+    "n": 8,
+    "titulo": "A definir",
+    "data": "2027-01-12",
+    "itens": []
+  },
+  {
+    "id": "D9",
+    "n": 9,
+    "titulo": "A definir",
+    "data": "2027-01-13",
+    "itens": []
+  },
+  {
+    "id": "D10",
+    "n": 10,
+    "titulo": "Check-out e encerramento",
+    "data": "2027-01-14",
+    "itens": [
+      {
+        "titulo": "Check-out do apartamento e encerramento da viagem",
+        "hora": "A definir",
+        "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa",
+        "cat": "hospedagem",
+        "custo": 0,
+        "obs": "",
+        "id": "D10I1"
+      }
+    ]
+  },
+  {
+    "id": "D11",
+    "n": 11,
+    "titulo": "Dia da volta · 15:00",
+    "data": "2027-01-15",
+    "itens": []
+  }
+],
   pack: [
     ['Documentos', 'RG ou CNH'], ['Documentos', 'Passagens e reservas (prints offline)'], ['Documentos', 'Cartões e dinheiro'],
     ['Eletrônicos', 'Celular e carregador'], ['Eletrônicos', 'Power bank'], ['Eletrônicos', 'Fones de ouvido'],

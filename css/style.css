@@ -285,3 +285,11 @@ html{background:#D2BDA7}
 #intro.ios .in-stage{top:80px;bottom:180px}
 #intro.ios .in-title{top:calc(80px + env(safe-area-inset-top,0px) + 5.5%)}
 #intro.ios .in-tap{bottom:calc(env(safe-area-inset-bottom,0px) + 28px + 180px)}
+
+/* ---------- sem zoom + sugestões de lugar ---------- */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea{font-size:16px !important}
+.sug{margin-top:6px;background:#fff;border:1px solid rgba(23,57,75,.15);border-radius:14px;box-shadow:0 4px 14px rgba(23,57,75,.1);overflow:hidden}
+.sug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid rgba(23,57,75,.08);padding:11px 13px;font:inherit;font-size:.9rem;font-weight:600;color:var(--ink)}
+.sug button:active{background:#FFF1CC}
+.sug small{display:block;padding:8px 13px;color:var(--muted);font-size:.75rem}

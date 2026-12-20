@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '14';
+const VERSION = '15';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -46,7 +46,9 @@ const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const fmtD = s => { if (!s) return ''; const d = parseD(s); return `${WD[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
 const fmtS = s => { if (!s) return ''; const d = parseD(s); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; };
 const mapsUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
-const uberUrl = q => 'https://m.uber.com/ul/?action=setPillPickup&dropoff[formatted_address]=' + encodeURIComponent(q);
+const uberUrl = (q, lat, lng) => 'https://m.uber.com/ul/?action=setPillPickup&dropoff[formatted_address]=' + encodeURIComponent(q) + (lat && lng ? `&dropoff[latitude]=${lat}&dropoff[longitude]=${lng}&dropoff[nickname]=${encodeURIComponent(String(q).split(',')[0])}` : '');
+/* abre o lugar exato: link do Google Maps colado > coordenadas escolhidas > busca pelo texto */
+const placeUrl = o => o.mapsLink ? o.mapsLink : (o.lat && o.lng ? `https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}` : mapsUrl(o.local));
 const first = n => (n || '').split(' ')[0];
 
 
@@ -86,22 +88,35 @@ let S = load();
 const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
 
 function seed() {
-  const D = window.SEED, t = now();
+  const D = window.SEED, t = Date.UTC(2026, 11, 20);
   let ord = 0;
   return {
-    v: 1, t, setup: false, me: null,
+    v: 1, sv: D.sv, t: now(), setup: false, me: null,
     trip: { ...D.trip, t },
     carry: { ...D.carry },
     carryT: { 'Igor': 0, 'Júlia': 0 },
-    legs: D.legs.map(l => ({ id: uid(), t, ord: ord++, ...l })),
-    days: D.days.map((d, i) => ({ id: uid(), t, n: i + 1, titulo: d.titulo, data: d.data, itens: d.itens.map((it, j) => ({ id: uid(), t, ord: j, done: false, ...it })) })),
+    legs: D.legs.map(l => ({ t, ord: ord++, ...l })),
+    days: D.days.map((d, i) => ({ t, n: i + 1, titulo: d.titulo, data: d.data, id: d.id, itens: d.itens.map((it, j) => ({ t, ord: j, done: false, ...it })) })),
     exp: [],
-    pack: D.pack.map(([cat, label], i) => ({ id: uid(), t, ord: i, cat, label, on: false })),
+    pack: D.pack.map(([cat, label], i) => ({ id: 'P' + (i + 1), t, ord: i, cat, label, on: false })),
     res: []
   };
 }
+function migrate(r) {
+  const D = window.SEED; if (r.sv >= D.sv) return r;
+  const n = seed(), tn = now(), keepL = new Set(n.legs.map(l => l.id)), keepD = new Set(n.days.map(d => d.id));
+  const OLD_L = ['Voo até Recife', 'Noite em Recife', 'Ônibus Recife → João Pessoa', 'Hospedagem em João Pessoa', 'Volta para casa'], OLD_D = ['Macapá → Recife', 'Recife → João Pessoa'];
+  (r.legs || []).forEach(l => { if (!keepL.has(l.id) && OLD_L.includes(l.titulo) && !l.del) { l.del = true; l.t = tn; } });
+  (r.days || []).forEach(d => { if (!keepD.has(d.id) && OLD_D.includes(d.titulo) && !d.del) { d.del = true; d.t = tn; } });
+  r.legs = mergeList(r.legs, n.legs);
+  const have = new Set((r.days || []).map(d => d.id)); (r.days = r.days || []).push(...n.days.filter(d => !have.has(d.id)));
+  r.days.filter(d => !d.del).sort((a, b) => ((a.data || '9') + String(a.n).padStart(3, '0')).localeCompare((b.data || '9') + String(b.n).padStart(3, '0'))).forEach((d, i) => { if (d.n !== i + 1) { d.n = i + 1; d.t = tn; } });
+  r.sv = D.sv; r.t = tn;
+  try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { }
+  return r;
+}
 function load() {
-  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { r.carryT = r.carryT || { 'Igor': 0, 'Júlia': 0 }; if (r.carry) delete r.carry.t; return r; } } catch (e) { }
+  try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { r.carryT = r.carryT || { 'Igor': 0, 'Júlia': 0 }; if (r.carry) delete r.carry.t; return migrate(r); } } catch (e) { }
   return seed();
 }
 function save() { S.t = now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
@@ -199,6 +214,7 @@ function toast(msg) {
 function closeSheet() { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; }
 function fieldHtml(f, vals) {
   const v = vals[f.k];
+  if (f.type === 'hidden') return `<input type="hidden" name="${f.k}" value="${esc(v)}">`;
   let inner = '';
   if (f.type === 'seg' || f.type === 'chips') {
     inner = `<div class="chips">${f.opts.map(([val, lab]) => `<button type="button" data-k="${f.k}" data-v="${esc(val)}" class="${v === val ? 'on' : ''}">${esc(lab)}</button>`).join('')}</div>`;
@@ -206,10 +222,44 @@ function fieldHtml(f, vals) {
     inner = `<textarea name="${f.k}" placeholder="${esc(f.ph || '')}">${esc(v)}</textarea>`;
   } else if (f.type === 'money') {
     inner = `<input name="${f.k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(v)}">`;
+  } else if (f.type === 'place') {
+    inner = `<input name="${f.k}" autocomplete="off" placeholder="${esc(f.ph || '')}" value="${esc(v)}"><div class="sug" data-sug="${f.k}" hidden></div>`;
   } else {
     inner = `<input name="${f.k}" type="${f.type || 'text'}" placeholder="${esc(f.ph || '')}" autocomplete="off" value="${esc(v)}">`;
   }
   return `<div class="fld" data-f="${f.k}"><label>${esc(f.label)}</label>${inner}</div>`;
+}
+/* ----- busca de lugares (OpenStreetMap/Photon) + link do Google Maps ----- */
+function wirePlaces(form, fields) {
+  const pf = fields.find(f => f.type === 'place'); if (!pf) return;
+  const inp = form.elements[pf.k], box = form.querySelector('[data-sug]'), lat = form.elements.lat, lng = form.elements.lng, link = form.elements.mapsLink;
+  let tm, ctl;
+  const label = p => [p.name, [p.street, p.housenumber].filter(Boolean).join(' '), p.district || p.suburb, p.city || p.county, p.state].filter(Boolean).join(', ');
+  inp.addEventListener('input', () => {
+    if (lat) { lat.value = ''; lng.value = ''; }
+    clearTimeout(tm); const q = inp.value.trim();
+    if (q.length < 3) { box.hidden = true; return; }
+    tm = setTimeout(async () => {
+      try {
+        if (ctl) ctl.abort(); ctl = new AbortController();
+        const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=-7.115&lon=-34.86&lang=default`, { signal: ctl.signal });
+        const js = await r.json();
+        const rs = (js.features || []).map(f => ({ t: label(f.properties), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] })).filter(x => x.t);
+        box.innerHTML = rs.length ? rs.map((x, k) => `<button type="button" data-sg="${k}">📍 ${esc(x.t)}</button>`).join('') + '<small>Sugestões do OpenStreetMap. Se não achar, cole o link do Google Maps abaixo.</small>' : '<small>Nada encontrado. Cole o link do Google Maps abaixo ou deixe o texto como está.</small>';
+        box.hidden = false; box._rs = rs;
+      } catch (e) { if (e.name !== 'AbortError') { box.innerHTML = '<small>Sem internet para buscar sugestões. Você pode digitar o endereço ou colar o link do Google Maps.</small>'; box.hidden = false; } }
+    }, 380);
+  });
+  box.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-sg]'); if (!b) return;
+    const x = box._rs[+b.dataset.sg]; inp.value = x.t; if (lat) { lat.value = x.lat; lng.value = x.lng; } box.hidden = true;
+  });
+  if (link) link.addEventListener('input', () => {
+    const v = link.value.trim(), m = v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || v.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/) || v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (m && lat) { lat.value = m[1]; lng.value = m[2]; }
+    const n = v.match(/\/place\/([^/@?]+)/);
+    if (n && !inp.value.trim()) { try { inp.value = decodeURIComponent(n[1].replace(/\+/g, ' ')); } catch (e) { } }
+  });
 }
 function openSheet({ title, fields, onSave, onDelete, saveLabel }) {
   const vals = {};
@@ -245,7 +295,8 @@ function openSheet({ title, fields, onSave, onDelete, saveLabel }) {
     }
     onSave(vals); closeSheet();
   });
-  const firstIn = form.querySelector('input[name]'); if (firstIn && !firstIn.value && fields[0]?.focus) firstIn.focus();
+  wirePlaces(form, fields);
+  const firstIn = form.querySelector('input[name]:not([type=hidden])'); if (firstIn && !firstIn.value && fields[0]?.focus) firstIn.focus();
 }
 
 /* =====================================================
@@ -460,9 +511,9 @@ function itHtml(i, idx, n) {
   return `<article class="it ${i.done ? 'done' : ''}"><button class="ck" data-act="it-toggle" data-id="${i.id}">${i.done ? '✓' : ''}</button><div class="it-b">
     <div class="it-t">${esc(i.titulo)}</div>
     <div class="it-m">${i.hora ? `<span class="badge a">🕒 ${esc(i.hora)}</span>` : ''}${c ? `<span class="badge">${c.emoji} ${esc(c.nome)}</span>` : ''}${i.custo ? `<span class="badge">previsto ${money(i.custo)}</span>` : ''}</div>
-    ${i.local ? `<p>📍 ${esc(i.local)}</p>` : ''}${i.obs ? `<p>${esc(i.obs)}</p>` : ''}
+    ${i.local ? `<p>📍 ${esc(i.local)}${i.lat ? ' ✓' : ''}</p>` : ''}${i.obs ? `<p>${esc(i.obs)}</p>` : ''}
     <div class="it-a">
-      ${i.local ? `<a class="btn" href="${mapsUrl(i.local)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(i.local)}" target="_blank" rel="noopener">Uber</a>` : ''}
+      ${(i.local || i.mapsLink) ? `<a class="btn" href="${placeUrl(i)}" target="_blank" rel="noopener">Maps</a><a class="btn" href="${uberUrl(i.local || 'destino', i.lat, i.lng)}" target="_blank" rel="noopener">Uber</a>` : ''}
       <button class="btn" data-act="it-exp" data-id="${i.id}">💸 Gasto</button>
       <button class="btn" data-act="it-edit" data-id="${i.id}">Editar</button>
       ${idx > 0 ? `<button class="btn" data-act="it-up" data-id="${i.id}">↑</button>` : ''}${idx < n - 1 ? `<button class="btn" data-act="it-down" data-id="${i.id}">↓</button>` : ''}
@@ -472,19 +523,21 @@ const curDay = () => daysSorted().find(d => d.id === ui.day);
 function findItem(id) { for (const d of S.days) { const i = (d.itens || []).find(x => x.id === id); if (i) return { d, i }; } return null; }
 function itForm(it) {
   const nova = !it, d = curDay();
-  it = it || { titulo: '', hora: '', local: '', cat: 'passeio', custo: 0, obs: '' };
+  it = it || { titulo: '', hora: '', local: '', cat: 'passeio', custo: 0, obs: '', lat: '', lng: '', mapsLink: '' };
   openSheet({
     title: nova ? 'Novo item' : 'Editar item',
     fields: [
       { k: 'titulo', label: 'O que vamos fazer', req: true, value: it.titulo },
       { k: 'hora', label: 'Horário', value: it.hora, ph: 'Ex.: 09:00 ou Manhã' },
-      { k: 'local', label: 'Endereço / local', value: it.local, ph: 'Para abrir no Maps e no Uber' },
+      { k: 'local', label: 'Lugar', type: 'place', value: it.local, ph: 'Digite o nome do lugar e escolha na lista' },
+      { k: 'mapsLink', label: 'Ou cole o link do Google Maps', value: it.mapsLink || '', ph: 'https://maps.app.goo.gl/...' },
+      { k: 'lat', type: 'hidden', value: it.lat || '' }, { k: 'lng', type: 'hidden', value: it.lng || '' },
       { k: 'cat', label: 'Categoria', type: 'chips', opts: CATS.map(c => [c[0], c[2] + ' ' + c[1]]), value: it.cat },
       { k: 'custo', label: 'Valor previsto (R$)', type: 'money', value: moneyIn(it.custo) },
       { k: 'obs', label: 'Observação', type: 'area', value: it.obs }
     ],
     onSave: v => {
-      const o = { ...v, custo: parseMoney(v.custo) };
+      const o = { ...v, custo: parseMoney(v.custo), lat: v.lat ? Number(v.lat) : '', lng: v.lng ? Number(v.lng) : '' };
       if (nova) { d.itens.push({ id: uid(), ord: d.itens.length, done: false, ...o, t: now() }); }
       else Object.assign(it, o, { t: now() });
       touch(d); save(); render();
@@ -801,5 +854,10 @@ function boot() {
   }
 }
 Music.ui();
+/* sem zoom: bloqueia pinça e toque duplo (iOS ignora user-scalable) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(e => document.addEventListener(e, ev => ev.preventDefault()));
+document.addEventListener('touchmove', ev => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+let lastTap = 0; document.addEventListener('touchend', ev => { const n = Date.now(); if (n - lastTap < 320 && !ev.target.closest('input,textarea,select')) ev.preventDefault(); lastTap = n; }, { passive: false });
+document.addEventListener('wheel', ev => { if (ev.ctrlKey) ev.preventDefault(); }, { passive: false });
 boot();
 })();
