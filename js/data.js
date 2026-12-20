@@ -1,7 +1,7 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 5,
+  sv: 6,
   pessoas: {
     'Igor': { ida: { c: 'UEJUUU', e: '9572295427784' }, volta: { c: 'UVFZZX', e: '' } },
     'Júlia': { ida: { c: 'EVSDDF', e: '9572295430864' }, volta: { c: 'EYJQZW', e: '1272310240456' } }
@@ -45,15 +45,16 @@ window.SEED = {
   },
   {
     "tipo": "hotel",
-    "titulo": "Noite em Recife",
+    "titulo": "Airbnb em Recife (1 noite)",
     "de": "",
     "para": "Recife",
     "data": "2027-01-05",
     "hora": "20:40",
-    "cia": "",
+    "cia": "Airbnb",
     "codigo": "",
-    "obs": "Chegada do voo às 20:40, hotel e descanso em Recife. Hotel ainda não informado.",
-    "id": "L2"
+    "obs": "Chegada do voo às 20:40, Airbnb e descanso. Apto 107. No dia seguinte sai o ônibus para João Pessoa.",
+    "id": "L2",
+    "local": "Rua Onze de Agosto, 550, Recife, PE, 50791-475"
   },
   {
     "tipo": "onibus",
@@ -76,9 +77,9 @@ window.SEED = {
     "hora": "14:00",
     "cia": "",
     "codigo": "",
-    "obs": "Rua Manoel Paulino Júnior, Tambauzinho. Check-in às 14h00.",
+    "obs": "R. Manoel Paulino Júnior, 271, Tambauzinho. CEP 58042-000. Check-in às 14h00.",
     "id": "L4",
-    "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa"
+    "local": "R. Manoel Paulino Júnior, 271, Tambauzinho, João Pessoa, PB, 58042-000"
   },
   {
     "tipo": "volta",
@@ -182,18 +183,18 @@ window.SEED = {
       },
       {
         "id": "D1K5",
-        "titulo": "Ir para o hotel",
+        "titulo": "Ir para o Airbnb",
         "hora": "Noite",
-        "local": "",
+        "local": "Rua Onze de Agosto, 550, Recife, PE, 50791-475",
         "cat": "uber",
         "custo": 0,
-        "obs": "Hotel em Recife ainda não informado."
+        "obs": "Airbnb em Recife, apto 107."
       },
       {
         "id": "D1K6",
-        "titulo": "Check-in e descanso em Recife",
+        "titulo": "Check-in e descanso no Airbnb",
         "hora": "Noite",
-        "local": "",
+        "local": "Rua Onze de Agosto, 550, Recife, PE, 50791-475",
         "cat": "hospedagem",
         "custo": 0,
         "obs": "No dia seguinte sai o ônibus para João Pessoa."
@@ -227,7 +228,7 @@ window.SEED = {
       {
         "titulo": "Check-in no apartamento e compras no supermercado",
         "hora": "14:00",
-        "local": "Rua Manoel Paulino Júnior, Tambauzinho, João Pessoa",
+        "local": "R. Manoel Paulino Júnior, 271, Tambauzinho, João Pessoa, PB, 58042-000",
         "cat": "hospedagem",
         "custo": 0,
         "obs": "Apartamento em Tambauzinho. Compras iniciais no supermercado.",

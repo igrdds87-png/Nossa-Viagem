@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '20';
+const VERSION = '21';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -69,17 +69,17 @@ const HERO = `<svg class="scene" viewBox="0 0 360 170" preserveAspectRatio="xMid
   <circle cx="236" cy="104" r="44" fill="#FFC24B" stroke="#17394B" stroke-width="2.4"/>
   <rect y="104" width="360" height="66" fill="#25B2AE"/>
   <path d="M0 104 H360" stroke="#17394B" stroke-width="2.4"/>
-  <g fill="none" stroke="#C6F0EA" stroke-width="2.6" stroke-linecap="round"><path d="M20 126 q10 -6 20 0 t20 0"/><path d="M270 140 q10 -6 20 0 t20 0"/><path d="M110 150 q10 -6 20 0 t20 0"/></g>
+  <g class="hw" fill="none" stroke="#C6F0EA" stroke-width="2.6" stroke-linecap="round"><path d="M20 126 q10 -6 20 0 t20 0"/><path d="M270 140 q10 -6 20 0 t20 0"/><path d="M110 150 q10 -6 20 0 t20 0"/></g>
   <path d="M0 98 C24 92 54 92 76 100 C84 104 86 114 92 124 L96 170 H0Z" fill="#E4673D" stroke="#17394B" stroke-width="2.4" stroke-linejoin="round"/>
   <path d="M0 98 C24 92 54 92 76 100 L78 106 C54 99 24 100 0 106Z" fill="#46AE74"/>
   <path d="M40 38 L30 96 H40Z" fill="#FFFDF5" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
   <path d="M40 38 L50 96 H40Z" fill="#E8DFC8" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
   <rect x="36.5" y="30" width="7" height="9" rx="1.5" fill="#FFC24B" stroke="#17394B" stroke-width="1.8"/>
   <path d="M35 30 L40 24 L45 30Z" fill="#FF6A55" stroke="#17394B" stroke-width="1.8" stroke-linejoin="round"/>
-  <path d="M158 124 Q176 134 202 124 L198 118 L162 118Z" fill="#17394B" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+  <g class="hb"><path d="M158 124 Q176 134 202 124 L198 118 L162 118Z" fill="#17394B" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
   <path d="M180 118 V76" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M182 80 V116 H208Z" fill="#FF6A55" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M178 90 V116 H162Z" fill="#FFF4DF" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M178 90 V116 H162Z" fill="#FFF4DF" stroke="#17394B" stroke-width="2.2" stroke-linejoin="round"/></g>
   <use href="#palm" x="300" y="52" width="56" height="84"/>
 </svg>`;
 const SPOTS = [
@@ -95,7 +95,7 @@ let S = load();
 const ui = { tab: 'home', day: null, mv: 'cat', mf: 'all', mc: null, bag: 'mala', step: 1 };
 
 function seed() {
-  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 40);
+  const D = window.SEED, t = Date.UTC(2026, 11, 20, 15, 55);
   let ord = 0;
   return {
     v: 1, sv: D.sv, t: now(), setup: false, me: null,
@@ -202,6 +202,41 @@ function tripStatus() {
   if (diff === 1) return 'Falta 1 dia';
   if (t <= end) return `Em viagem · Dia ${Math.round((t - start) / 864e5) + 1} de ${Math.round((end - start) / 864e5) + 1}`;
   return 'Viagem concluída';
+}
+function daysToGo() {
+  const ds = live(S.legs).map(l => l.data).filter(Boolean).sort();
+  if (!ds.length) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return { n: Math.round((parseD(ds[0]) - t) / 864e5), d: ds[0] };
+}
+const waveD = (w, a) => { let d = 'M0 0'; for (let x = 0; x < w; x += a * 4) d += ` q ${a} -${a * .55} ${a * 2} 0 t ${a * 2} 0`; return d; };
+function countdownHtml() {
+  const c = daysToGo(); if (!c || c.n < 0) return '';   // passou o dia da ida: o card some
+  const big = c.n === 0 ? 'Hoje!' : String(c.n);
+  const top = c.n === 0 ? 'É dia de embarcar' : c.n === 1 ? 'Falta' : 'Faltam';
+  const bot = c.n === 0 ? 'Boa viagem, Igor e Júlia 💛' : (c.n === 1 ? 'dia' : 'dias') + ' pra ' + esc(S.trip.destino);
+  return `<section class="cd" aria-label="Contagem regressiva">
+  <svg class="cd-s" viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="cdsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CD8EC"/><stop offset="1" stop-color="#FFE9C6"/></linearGradient></defs>
+    <rect width="360" height="190" fill="url(#cdsky)"/>
+    <g class="cd-sun"><g stroke="#FFB43B" stroke-width="3.2" stroke-linecap="round">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(a => `<line y1="-40" y2="-50" transform="translate(300 62) rotate(${a})"/>`).join('')}</g></g>
+    <circle cx="300" cy="62" r="31" fill="#FFC24B" stroke="#17394B" stroke-width="2.2"/>
+    <g class="cd-cl a" fill="#fff" opacity=".9"><circle cx="40" cy="38" r="9"/><circle cx="53" cy="33" r="12"/><circle cx="68" cy="39" r="9"/><rect x="31" y="38" width="46" height="9" rx="4.5"/></g>
+    <g class="cd-cl b" fill="#fff" opacity=".75"><circle cx="190" cy="22" r="7"/><circle cx="201" cy="18" r="9"/><circle cx="213" cy="23" r="7"/><rect x="183" y="22" width="37" height="7" rx="3.5"/></g>
+    <g class="cd-gull"><path d="M0 0 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="#17394B" stroke-width="2" stroke-linecap="round"/></g>
+    <rect y="130" width="360" height="60" fill="#25B2AE"/><path d="M0 130 H360" stroke="#17394B" stroke-width="2.2"/>
+    <g class="cd-sail"><g class="cd-bob">
+      <path d="M0 0 Q18 10 44 0 L40 -6 L4 -6Z" fill="#17394B" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M22 -6 V-48" stroke="#17394B" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M24 -44 V-8 H50Z" fill="#FF6A55" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M20 -34 V-8 H4Z" fill="#FFF4DF" stroke="#17394B" stroke-width="2" stroke-linejoin="round"/>
+    </g></g>
+    <g class="cd-w1"><path d="${waveD(720, 11)}" transform="translate(0 146)" fill="none" stroke="#C6F0EA" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g class="cd-w2"><path d="${waveD(720, 14)}" transform="translate(-30 164)" fill="none" stroke="#8FDAD3" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g class="cd-w1 slow"><path d="${waveD(720, 9)}" transform="translate(-10 180)" fill="none" stroke="#C6F0EA" stroke-width="2.2" stroke-linecap="round"/></g>
+  </svg>
+  <div class="cd-t"><small>${top}</small><b>${big}</b><span>${bot}</span></div>
+  <div class="cd-d">${fmtD(c.d)}</div></section>`;
 }
 function routeText() {
   const chain = [S.trip.origem];
@@ -351,6 +386,8 @@ function viewHome() {
   return `
   <section class="hero">${HERO}</section>
   <div class="ttl"><h1>${esc(S.trip.destino)}</h1><p class="route">${routeText()}</p><span class="stat">${esc(tripStatus())}</span></div>
+
+  ${countdownHtml()}
 
   ${stepperHtml()}
 
