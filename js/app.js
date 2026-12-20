@@ -7,7 +7,7 @@
    ===================================================== */
 
 const KEY = 'nv_estado_v1';
-const VERSION = '19';
+const VERSION = '20';
 const P = ['Igor', 'Júlia'];
 const CATS = [
   ['transporte', 'Transporte', '🚌'], ['uber', 'Uber / Táxi', '🚗'], ['hospedagem', 'Hospedagem', '🏨'],
@@ -167,28 +167,24 @@ function importCode(c) {
 }
 
 /* ---------- cálculos ---------- */
+const meP = () => S.me === 'Júlia' ? 'Júlia' : 'Igor', otherP = () => meP() === 'Igor' ? 'Júlia' : 'Igor';
+const myExp = () => live(S.exp).filter(x => x.por === meP());
 function calc() {
-  const e = live(S.exp), out = e.filter(x => x.tipo === 'out'), inn = e.filter(x => x.tipo === 'in');
-  const carry = (S.carry.Igor || 0) + (S.carry['Júlia'] || 0);
-  const spent = sum(out), income = sum(inn), total = carry + income;
-  const per = {};
-  P.forEach(p => {
-    const c = S.carry[p] || 0, i = sum(inn.filter(x => x.por === p)), g = sum(out.filter(x => x.por === p));
-    per[p] = { carry: c, income: i, spent: g, saldo: c + i - g };
-  });
-  // acerto de contas
+  const me = meP(), e = myExp(), out = e.filter(x => x.tipo === 'out'), inn = e.filter(x => x.tipo === 'in');
+  const carry = S.carry[me] || 0, spent = sum(out), income = sum(inn), total = carry + income;
+  // acerto: positivo = a outra pessoa me deve; negativo = eu devo a ela
   let igorTem = 0;
-  out.forEach(x => {
+  live(S.exp).filter(x => x.tipo === 'out').forEach(x => {
     const v = Number(x.valor) || 0, outro = x.por === 'Igor' ? 'Júlia' : 'Igor';
     let deve = 0;
     if (x.para === 'ambos') deve = v / 2; else if (x.para === outro) deve = v;
     if (deve) igorTem += x.por === 'Igor' ? deve : -deve;
   });
-  return { carry, income, spent, total, balance: total - spent, per, acerto: igorTem };
+  return { carry, income, spent, total, balance: total - spent, acerto: me === 'Igor' ? igorTem : -igorTem };
 }
 function spentByCat() {
   const m = {};
-  live(S.exp).filter(x => x.tipo === 'out').forEach(x => { m[x.cat] = (m[x.cat] || 0) + (Number(x.valor) || 0); });
+  myExp().filter(x => x.tipo === 'out').forEach(x => { m[x.cat] = (m[x.cat] || 0) + (Number(x.valor) || 0); });
   return Object.entries(m).sort((a, b) => b[1] - a[1]);
 }
 function legsSorted() {
@@ -358,12 +354,12 @@ function viewHome() {
 
   ${stepperHtml()}
 
-  <h2 class="sec">Dinheiro da viagem</h2>
+  <h2 class="sec">Meu dinheiro</h2>
   <div class="card" data-act="go-money" style="cursor:pointer">
-    <div class="lbl">Ainda temos</div>
+    <div class="lbl">Ainda tenho</div>
     <div class="big ${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</div>
     <div class="track"><div class="fill ${usado >= 100 ? 'over' : ''}" style="width:${usado}%"></div></div>
-    <div class="muted" style="font-size:.85rem;font-weight:700">Gastamos ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
+    <div class="muted" style="font-size:.85rem;font-weight:700">Gastei ${money(c.spent)} de ${money(c.total)} · ${usado}%</div>
   </div>
 
   <h2 class="sec">Pra não perder em João Pessoa</h2>
@@ -458,21 +454,19 @@ function viewMoney() {
   const c = calc();
   const usado = c.total ? pct(c.spent / c.total * 100) : 0;
   const cats = spentByCat(), totalGasto = c.spent || 1;
-  let list = live(S.exp).slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.t || 0) - (a.t || 0));
-  if (ui.mf !== 'all') list = list.filter(x => x.por === ui.mf);
+  let list = myExp().slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.t || 0) - (a.t || 0));
   if (ui.mc) list = list.filter(x => x.cat === ui.mc);
 
   let acerto;
-  if (Math.abs(c.acerto) < 0.005) acerto = `<div class="acc"><div class="duo">${av('Igor', 38)}🤝${av('Júlia', 38)}</div><div><b>Estamos quites</b><div class="muted" style="font-size:.85rem">Nada a acertar entre vocês.</div></div></div>`;
-  else {
-    const dev = c.acerto > 0 ? 'Júlia' : 'Igor', rec = c.acerto > 0 ? 'Igor' : 'Júlia';
-    acerto = `<div class="acc"><div class="duo">${av(dev, 38)}→${av(rec, 38)}</div><div><b>${dev} deve ${money(Math.abs(c.acerto))} ao ${rec}</b><div class="muted" style="font-size:.85rem">Considerando o que foi dividido entre os dois.</div></div></div>`;
-  }
+  const ou = otherP(), eu = meP();
+  if (Math.abs(c.acerto) < 0.005) acerto = `<div class="acc"><div class="duo">${av(eu, 38)}🤝${av(ou, 38)}</div><div><b>Estamos quites</b><div class="muted" style="font-size:.85rem">Nada a acertar com ${ou === 'Júlia' ? 'a Júlia' : 'o Igor'}.</div></div></div>`;
+  else if (c.acerto > 0) acerto = `<div class="acc"><div class="duo">${av(ou, 38)}→${av(eu, 38)}</div><div><b>${ou} me deve ${money(c.acerto)}</b><div class="muted" style="font-size:.85rem">Do que paguei dividido ou pra ${ou === 'Júlia' ? 'ela' : 'ele'}.</div></div></div>`;
+  else acerto = `<div class="acc"><div class="duo">${av(eu, 38)}→${av(ou, 38)}</div><div><b>Devo ${money(-c.acerto)} ${ou === 'Júlia' ? 'à Júlia' : 'ao Igor'}</b><div class="muted" style="font-size:.85rem">Do que ${ou === 'Júlia' ? 'ela' : 'ele'} pagou dividido ou pra mim.</div></div></div>`;
 
   let porDia = '';
   if (ui.mv === 'dia') {
     const m = {};
-    live(S.exp).filter(x => x.tipo === 'out').forEach(x => { m[x.data || ''] = (m[x.data || ''] || 0) + (Number(x.valor) || 0); });
+    myExp().filter(x => x.tipo === 'out').forEach(x => { m[x.data || ''] = (m[x.data || ''] || 0) + (Number(x.valor) || 0); });
     const arr = Object.entries(m).sort((a, b) => b[0].localeCompare(a[0]));
     porDia = arr.length ? arr.map(([d, v]) => `<div class="bar-row"><div class="t"><span>${d ? fmtD(d) : 'Sem data'}</span><b>${money(v)}</b></div><div class="track"><div class="fill" style="width:${pct(v / Math.max(...arr.map(a => a[1])) * 100)}%"></div></div></div>`).join('') : empty('Ainda sem gastos.', 'palm');
   }
@@ -488,22 +482,19 @@ function viewMoney() {
     }
     const cat = x.tipo === 'in' ? { emoji: '💵', nome: 'Entrada' } : (CAT[x.cat] || { emoji: '✨', nome: 'Outros' });
     rows += `<div class="row" data-act="exp-edit" data-id="${x.id}"><div class="ic">${cat.emoji}</div>
-      <div class="rb"><b>${esc(x.titulo)}</b><small>${esc(cat.nome)} · ${x.tipo === 'in' ? 'recebeu ' + esc(x.por) : esc(x.por) + ' pagou'}${x.tipo === 'out' && x.para !== 'ambos' ? ' · pra ' + esc(x.para) : ''}${x.forma ? ' · ' + esc(x.forma) : ''}</small></div>
+      <div class="rb"><b>${esc(x.titulo)}</b><small>${esc(cat.nome)} · ${x.tipo === 'in' ? 'entrada' : x.para === 'ambos' ? 'dividido' : x.para === x.por ? 'só pra mim' : 'pra ' + esc(x.para)}${x.forma ? ' · ' + esc(x.forma) : ''}</small></div>
       <div class="amt ${x.tipo}">${x.tipo === 'in' ? '+' : '−'} ${money(x.valor)}</div></div>`;
   });
 
   return `
   <div class="card">
-    <div class="lbl">Ainda temos</div>
+    <div class="lbl">Ainda tenho</div>
     <div class="big ${c.balance < 0 ? 'neg' : ''}">${money(c.balance)}</div>
     <div class="track"><div class="fill ${usado >= 100 ? 'over' : ''}" style="width:${usado}%"></div></div>
     <div class="grid2" style="margin-top:12px">
-      <div><div class="lbl">Levamos${c.income ? ' + entradas' : ''}</div><b>${money(c.total)}</b></div>
-      <div><div class="lbl">Gastamos</div><b>${money(c.spent)}</b> <small class="muted">${usado}%</small></div>
+      <div><div class="lbl">Levei${c.income ? ' + entradas' : ''}</div><b>${money(c.total)}</b></div>
+      <div><div class="lbl">Gastei</div><b>${money(c.spent)}</b> <small class="muted">${usado}%</small></div>
     </div>
-  </div>
-  <div class="grid2" style="margin-bottom:14px">
-    ${P.map(p => `<div class="mini"><div class="lbl who-l">${av(p, 28)}<span>${p}</span></div><b class="${c.per[p].saldo < 0 ? 'neg' : ''}">${money(c.per[p].saldo)}</b><small>levou ${money(c.per[p].carry)}<br>pagou ${money(c.per[p].spent)}</small></div>`).join('')}
   </div>
   <div class="btns" style="margin-bottom:6px"><button class="btn primary" data-act="exp-new" data-t="out">− Registrar gasto</button><button class="btn" data-act="exp-new" data-t="in">+ Entrada</button></div>
 
@@ -511,19 +502,18 @@ function viewMoney() {
   <div class="seg"><button data-act="mv" data-v="cat" class="${ui.mv === 'cat' ? 'on' : ''}">Por categoria</button><button data-act="mv" data-v="dia" class="${ui.mv === 'dia' ? 'on' : ''}">Por dia</button></div>
   <div class="card">${ui.mv === 'cat' ? porCat : porDia}</div>
 
-  <h2 class="sec">Acerto de contas</h2>
+  <h2 class="sec">Entre nós dois</h2>
   <div class="card">${acerto}</div>
 
-  <h2 class="sec">Lançamentos <small>${live(S.exp).length}</small></h2>
+  <h2 class="sec">Meus lançamentos <small>${myExp().length}</small></h2>
   <div class="chips">
-    ${['all', ...P].map(p => `<button data-act="mf" data-v="${p}" class="${ui.mf === p ? 'on' : ''}">${p === 'all' ? 'Todos' : p}</button>`).join('')}
     ${CATS.map(c => `<button data-act="mc" data-v="${c[0]}" class="${ui.mc === c[0] ? 'on' : ''}">${c[2]} ${c[1]}</button>`).join('')}
   </div>
   <div class="card" style="padding:6px 14px">${rows || empty('Nenhum lançamento ainda.<br>Toque em “Registrar gasto”.')}</div>`;
 }
 function expForm(x, tipo, pre) {
   const nova = !x;
-  x = x || { tipo: tipo || 'out', titulo: '', valor: 0, cat: 'comida', por: S.me || 'Igor', para: 'ambos', forma: 'Dinheiro', data: todayISO(), obs: '', ...(pre || {}) };
+  x = x || { tipo: tipo || 'out', titulo: '', valor: 0, cat: 'comida', por: meP(), para: meP(), forma: 'Dinheiro', data: todayISO(), obs: '', ...(pre || {}) };
   openSheet({
     title: nova ? (x.tipo === 'in' ? 'Nova entrada' : 'Registrar gasto') : 'Editar lançamento',
     fields: [
@@ -531,15 +521,14 @@ function expForm(x, tipo, pre) {
       { k: 'valor', label: 'Valor (R$)', type: 'money', req: true, value: moneyIn(x.valor) },
       { k: 'titulo', label: 'Descrição', req: true, value: x.titulo, ph: 'Ex.: Almoço na praia' },
       { k: 'cat', label: 'Categoria', type: 'chips', opts: CATS.map(c => [c[0], c[2] + ' ' + c[1]]), value: x.cat, only: ['tipo', 'out'] },
-      { k: 'por', label: x.tipo === 'in' ? 'Quem recebeu' : 'Quem pagou', type: 'seg', opts: P.map(p => [p, p]), value: x.por },
-      { k: 'para', label: 'Foi pra quem?', type: 'seg', opts: [['ambos', 'Os dois'], ['Igor', 'Só Igor'], ['Júlia', 'Só Júlia']], value: x.para, only: ['tipo', 'out'] },
+      { k: 'para', label: 'Foi pra quem?', type: 'seg', opts: [[x.por, 'Só pra mim'], ['ambos', 'Divide com ' + (x.por === 'Igor' ? 'a Júlia' : 'o Igor')], [x.por === 'Igor' ? 'Júlia' : 'Igor', 'Foi pra ' + (x.por === 'Igor' ? 'ela' : 'ele')]], value: x.para, only: ['tipo', 'out'] },
       { k: 'forma', label: 'Forma de pagamento', type: 'chips', opts: FORMAS.map(f => [f, f]), value: x.forma, only: ['tipo', 'out'] },
       { k: 'data', label: 'Data', type: 'date', value: x.data },
       { k: 'obs', label: 'Observação', type: 'area', value: x.obs }
     ],
     onSave: v => {
-      const o = { ...v, valor: parseMoney(v.valor) };
-      if (o.tipo === 'in') { o.cat = 'entrada'; o.para = 'ambos'; o.forma = ''; }
+      const o = { ...v, valor: parseMoney(v.valor), por: x.por };
+      if (o.tipo === 'in') { o.cat = 'entrada'; o.para = x.por; o.forma = ''; }
       if (nova) S.exp.push({ id: uid(), ...o, t: now() }); else Object.assign(x, o, { t: now() });
       save(); render(); toast(nova ? 'Lançado ✔' : 'Atualizado ✔');
     },
@@ -668,8 +657,8 @@ function openSettings() {
   <div class="sh-sec">Quem está usando</div>
   <div class="chips" style="margin:0 0 4px;padding:0"><button data-act="me" data-p="Igor" class="${S.me === 'Igor' ? 'on' : ''}">${av('Igor', 24)} Igor</button><button data-act="me" data-p="Júlia" class="${S.me === 'Júlia' ? 'on' : ''}">${av('Júlia', 24)} Júlia</button></div>
 
-  <div class="sh-sec">Dinheiro que cada um leva</div>
-  <div class="fld two"><div><label>Igor</label><input id="st-i" inputmode="decimal" value="${moneyIn(S.carry.Igor)}"></div><div><label>Júlia</label><input id="st-j" inputmode="decimal" value="${moneyIn(S.carry['Júlia'])}"></div></div>
+  <div class="sh-sec">Dinheiro que eu levei</div>
+  <div class="fld"><input id="st-i" inputmode="decimal" value="${moneyIn(S.carry[meP()])}"></div>
 
   <div class="sh-sec">A viagem</div>
   <div class="fld"><label>Origem</label><input id="st-o" value="${esc(S.trip.origem)}"></div>
@@ -714,7 +703,7 @@ document.addEventListener('click', ev => {
     case 'who': S.me = a.dataset.p; save(); render(); break;
     case 'me': S.me = a.dataset.p; save(); openSettings(); render(); break;
     case 'st-save':
-      setCarry('Igor', parseMoney($('#st-i').value)); setCarry('Júlia', parseMoney($('#st-j').value));
+      setCarry(meP(), parseMoney($('#st-i').value));
       S.trip.origem = $('#st-o').value.trim(); S.trip.destino = $('#st-d').value.trim() || 'João Pessoa'; touch(S.trip);
       save(); closeSheet(); render(); toast('Salvo ✔'); break;
     case 'sync-copy': {
