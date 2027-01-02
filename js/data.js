@@ -1,7 +1,7 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 10,
+  sv: 11,
   pessoas: {},
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
@@ -304,6 +304,19 @@ window.SEED = {
         "mapsLink": "https://www.google.com/maps/dir/?api=1&destination=Bar%20da%20Orla%20-%20BDO%2C%20Av.%20Cabo%20Branco%2C%203722%2C%20Jo%C3%A3o%20Pessoa&travelmode=driving",
         "id": "D3I2",
         "t": 1798664473395
+      },
+      {
+        "id": "D3C1",
+        "ord": 1.5,
+        "titulo": "Açaí no Lounge Açaí 83",
+        "hora": "Tarde",
+        "local": "Lounge Açaí 83, Av. Cabo Branco, 3082, Cabo Branco, João Pessoa",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Depois do almoço, pertinho do BDO. Abre às 16h.",
+        "lat": -7.1369998,
+        "lng": -34.8191218,
+        "mapsLink": "https://www.google.com/maps/search/?api=1&query=Lounge+Acai+83&query_place_id=ChIJBewuFNjCrAcRwLLuMbGmWho"
       },
       {
         "titulo": "Descanso no apartamento",
