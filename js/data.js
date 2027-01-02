@@ -1,7 +1,7 @@
 // Dados iniciais da viagem. Tudo aqui pode ser editado dentro do app.
 // Roteiro previsto carregado da aba Viagem da Meridian (20/12/2026). Ids fixos para os dois celulares não duplicarem.
 window.SEED = {
-  sv: 9,
+  sv: 10,
   pessoas: {},
   trip: { titulo: 'Nossa viagem', origem: 'Macapá', destino: 'João Pessoa' },
   carry: { 'Igor': 0, 'Júlia': 0 },
@@ -204,6 +204,19 @@ window.SEED = {
     "titulo": "Recife → João Pessoa",
     "data": "2027-01-06",
     "itens": [
+      {
+        "id": "D2C1",
+        "ord": -1,
+        "titulo": "Café da manhã na Pan Vibel",
+        "hora": "06:30",
+        "local": "Pan Vibel, Rua Guanabara, 136, Coqueiral, Recife",
+        "cat": "comida",
+        "custo": 0,
+        "obs": "Café antes de sair de Recife para João Pessoa.",
+        "lat": -8.0896861,
+        "lng": -34.9649873,
+        "mapsLink": "https://www.google.com/maps/search/?api=1&query=Pan+Vibel&query_place_id=ChIJv8gsZTwcqwcRbfoK80ImQFQ"
+      },
       {
         "titulo": "Ônibus Recife (TIP) → João Pessoa",
         "hora": "Manhã",
